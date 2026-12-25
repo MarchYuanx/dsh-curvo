@@ -1,8 +1,9 @@
-import { createElement as h, useLayoutEffect, useRef } from 'react'
+import { createElement as h, useLayoutEffect, useRef, useState } from 'react'
 import { enabled, isType, headerText, typeOf } from './request.js'
 import { isManaged } from '../shared/curl.js'
 import { BodyFormats } from './Picker.js'
 import { RequestTable } from './RequestTable.js'
+import { headerVisibility } from './navigation.js'
 function RequestPanel({
   t,
   cursor,
@@ -27,6 +28,17 @@ function RequestPanel({
   copy,
 }) {
   const area = useRef(null)
+  const [showManaged, setShowManaged] = useState(false)
+  const [editingKey, setEditingKey] = useState(null)
+  const editableHeaders = f.headers.filter(([key]) => !isManaged(key))
+  const visible = headerVisibility(f.headers, showManaged, editingKey)
+  const managedCount = showManaged
+    ? f.headers.length - editableHeaders.length
+    : visible.filter((v) => !v).length
+  useLayoutEffect(() => {
+    if (!managedCount || tab !== 'requestHeaders') setShowManaged(false)
+    if (tab !== 'requestHeaders') setEditingKey(null)
+  }, [managedCount, tab])
   useLayoutEffect(() => {
     const el = area.current
     if (!el || !cursor) return
@@ -91,6 +103,8 @@ function RequestPanel({
             : h(RequestTable, {
                 t,
                 name: tab === 'params' ? 'query' : 'headers',
+                visible,
+                setEditingKey,
                 f,
                 change,
                 busy,
@@ -123,8 +137,8 @@ function RequestPanel({
       'nav',
       { 'aria-label': t('request') },
       ...tabs.map((k) => {
-        const list = k === 'params' ? f.query : k === 'requestHeaders' ? f.headers : []
-        const used = list.filter((r) => enabled(r) && (k === 'params' || !isManaged(r[0]))).length
+        const list = k === 'params' ? f.query : k === 'requestHeaders' ? editableHeaders : []
+        const used = list.filter(enabled).length
         const count = used === list.length ? used : used + '/' + list.length
         return button(
           k,
@@ -137,6 +151,33 @@ function RequestPanel({
         )
       }),
       space,
+      tab === 'requestHeaders' &&
+        managedCount > 0 &&
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'managed-toggle',
+            'aria-expanded': showManaged,
+            onClick: () => setShowManaged(!showManaged),
+            title: t('managed'),
+          },
+          h(
+            'svg',
+            {
+              width: 14,
+              height: 14,
+              viewBox: '0 0 24 24',
+              fill: 'none',
+              stroke: 'currentColor',
+              strokeWidth: 1.7,
+              'aria-hidden': true,
+            },
+            h('path', { d: 'M2 12Q12 -3 22 12Q12 27 2 12Z' }),
+            h('circle', { cx: 12, cy: 12, r: 3 }),
+          ),
+          showManaged ? t('hideManaged') : t('hiddenManaged').replace('%s', String(managedCount)),
+        ),
       privateCurl &&
         ((tab === 'curl' && prefs.maskCurl) || (tab === 'requestHeaders' && prefs.mask)) &&
         button(reveal ? 'conceal' : 'reveal', () => setReveal(!reveal)),

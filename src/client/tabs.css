@@ -140,7 +140,7 @@
   overscroll-behavior: contain;
   border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 11px;
-  background: var(--dsw-alias-bg-overlay);
+  background: var(--paper);
   box-shadow: 0 6px 24px color-mix(in srgb, var(--ink) 14%, transparent);
   color: var(--ink);
   font: inherit;
@@ -150,16 +150,17 @@
   align-items: center;
   gap: 9px;
   width: 100%;
-  padding: 7px 10px;
-  font-size: 13px;
-  min-height: 34px;
-}
-.apd .rt-menu button[aria-current='true'] {
-  background: var(--tint);
 }
 .apd .rt-menu button.rt-separate {
-  border-top: 1px solid var(--line);
-  margin-top: 4px;
+  position: relative;
+  margin-top: 9px;
+}
+.apd .rt-menu button.rt-separate::before {
+  content: '';
+  position: absolute;
+  inset: -5px 6px auto;
+  height: 1px;
+  background: var(--line);
 }
 .apd .rt-menu button:focus-visible {
   outline-offset: -1px;

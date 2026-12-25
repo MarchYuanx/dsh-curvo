@@ -1,7 +1,7 @@
 import { createElement as h, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { glyphs } from './controls.js'
 
-function symbol(path, size = 16) {
+export function symbol(path, size = 16) {
   return h(
     'svg',
     {
@@ -47,7 +47,7 @@ function Rename({ t, tab, done }) {
   })
 }
 
-function Menu({ anchor, children, label, dismiss }) {
+export function Menu({ anchor, children, label, dismiss, dismissOnScroll = true }) {
   const ref = useRef(null)
   useLayoutEffect(() => {
     const el = ref.current,
@@ -61,6 +61,9 @@ function Menu({ anchor, children, label, dismiss }) {
     function scroll(e) {
       if (!el.contains(e.target)) hide()
     }
+    function pointerDown(e) {
+      if (!el.contains(e.target)) hide()
+    }
     el.showPopover()
     const width = el.offsetWidth,
       height = el.offsetHeight
@@ -71,15 +74,17 @@ function Menu({ anchor, children, label, dismiss }) {
     first?.focus({ preventScroll: true })
     if (first) el.scrollTop = Math.max(0, first.offsetTop - el.clientHeight / 2)
     el.addEventListener('toggle', sync)
+    win.addEventListener('pointerdown', pointerDown, true)
     win.addEventListener('resize', hide)
-    win.addEventListener('scroll', scroll, true)
+    if (dismissOnScroll) win.addEventListener('scroll', scroll, true)
     return () => {
       win.removeEventListener('resize', hide)
+      win.removeEventListener('pointerdown', pointerDown, true)
       win.removeEventListener('scroll', scroll, true)
       el.removeEventListener('toggle', sync)
       if (el.matches(':popover-open')) el.hidePopover()
     }
-  }, [anchor])
+  }, [anchor, dismissOnScroll])
   function keys(e) {
     e.stopPropagation()
     const items = [...ref.current.querySelectorAll('button:enabled')]
@@ -96,7 +101,7 @@ function Menu({ anchor, children, label, dismiss }) {
   }
   return h(
     'div',
-    { ref, popover: 'auto', className: 'rt-menu', role: 'menu', 'aria-label': label, onKeyDown: keys },
+    { ref, popover: 'manual', className: 'rt-menu', role: 'menu', 'aria-label': label, onKeyDown: keys },
     children,
   )
 }

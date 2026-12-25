@@ -118,7 +118,7 @@ function ResponsePanel({
     ? h(
         'div',
         { className: 'response-content', inert: busy ? true : undefined },
-        active === 'pretty' ? h(JsonView, { pretty, t, wrap, toolbar, ui }) : toolbar(),
+        active === 'pretty' ? h(JsonView, { pretty, t, wrap, toolbar, ui, copy, busy }) : toolbar(),
         result.truncated && active === 'raw' && h('div', { className: 'alert warn' }, t('truncated')),
         active !== 'pretty' &&
           h(

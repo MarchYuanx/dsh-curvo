@@ -14,7 +14,9 @@
 
 Curvo is a lightweight API client for **DeepSeek Harness**. Paste a cURL command from your browser, change a header or query parameter, and inspect the JSON response without leaving your workspace.
 
-![Curvo workspace with a GET request](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.1.0/docs/screenshots/get.png)
+![Curvo JSON Inspector](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.2.0/docs/screenshots/json.png)
+
+**JSON Inspector** — Hover over a row in Pretty JSON to copy its value. Right-click for the key, key-value pair or JSON Path. Folded containers copy in full, and numbers retain their original spelling. Use the arrow keys to navigate and fold, Enter to copy and Shift+F10 for the menu.
 
 Curvo keeps the **request you're editing** separate from the **last response you received**. You can uncheck a parameter, change the request body, or paste a different command while keeping the previous result in view. Editing never sends a request.
 
@@ -47,6 +49,8 @@ The repository includes the built plugin. You don't need to install development 
 
 ## Try a request
 
+![Curvo workspace with a GET request](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.2.0/docs/screenshots/get.png)
+
 Paste this command into the URL bar or the **cURL** tab. It reads one public sample post from JSONPlaceholder and needs no credentials.
 
 ```bash
@@ -72,7 +76,9 @@ Open up to **10 tabs** with **+** and run **5 requests** concurrently. Double-cl
 | Copy or save | The active response tab determines the output: formatted JSON, raw text, or response headers. Search and folding don't change the exported text. Saving does not repeat the request. |
 | Adjust the timeout | Open **Settings → Requests**. Enter a whole number from 1 to 300 seconds. The default is **30 seconds**. |
 
-![Editing a POST request in Curvo](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.1.0/docs/screenshots/post.png)
+Imported headers managed by the HTTP client are collapsed by default. Select the hidden count to inspect them. Drag the divider to save your preferred split, or double-click to reset it.
+
+![Editing a POST request in Curvo](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.2.0/docs/screenshots/post.png)
 
 ### Keyboard shortcuts
 
@@ -86,7 +92,7 @@ Open up to **10 tabs** with **+** and run **5 requests** concurrently. Double-cl
 ## Local data and privacy
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.1.0/docs/screenshots/settings.png" width="680" alt="Curvo settings for requests, local storage and privacy">
+  <img src="https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.2.0/docs/screenshots/settings.png" width="680" alt="Curvo settings for requests, local storage and privacy">
 </p>
 
 Requests are sent by the local Harness host to the URL you specify. Curvo parses cURL as data; it doesn't run a shell command or read local files referenced by it.

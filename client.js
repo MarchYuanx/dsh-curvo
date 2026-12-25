@@ -758,6 +758,7 @@ function Split({ t, full, children, shared }) {
   function setPart(next) {
     if (shared) shared.part = next;
     updatePart(next);
+    if (!drag.current) shared?.savePart();
   }
   const handle = (0, import_react3.createElement)("div", {
     role: "separator",
@@ -785,8 +786,10 @@ function Split({ t, full, children, shared }) {
       if (d?.id === e.pointerId && d.total > 0)
         setPart(clampSplit(100 * (d.start + e.clientY - d.y) / d.total));
     },
-    onLostPointerCapture: () => {
+    onLostPointerCapture: (e) => {
+      if (drag.current?.id !== e.pointerId) return;
       drag.current = null;
+      shared?.savePart();
     },
     onDoubleClick: () => setPart(40),
     onKeyDown: (e) => {
@@ -825,7 +828,7 @@ function timeoutSeconds(value) {
 }
 
 // src/client/main.css
-var main_default = ".apd .response-panel {\n  position: relative;\n}\n.apd .curvo-toast {\n  position: absolute;\n  right: 14px;\n  bottom: 14px;\n  z-index: 3;\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  width: max-content;\n  max-width: min(380px, calc(100% - 28px));\n  padding: 10px 15px 10px 11px;\n  border-radius: 12px;\n  border: 1px solid var(--line);\n  background: var(--dsw-alias-bg-overlay);\n  box-shadow:\n    0 2px 5px color-mix(in srgb, var(--ink) 5%, transparent),\n    0 8px 24px color-mix(in srgb, var(--ink) 10%, transparent);\n  pointer-events: none;\n}\n.apd .curvo-toast svg {\n  flex: none;\n  box-sizing: content-box;\n  padding: 5px;\n  border-radius: 50%;\n  background: color-mix(in srgb, currentColor 12%, transparent);\n}\n.apd .curvo-toast div {\n  min-width: 0;\n  color: var(--ink);\n  font-size: 13px;\n  font-weight: 500;\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n.apd .curvo-toast small {\n  display: block;\n  overflow: hidden;\n  white-space: nowrap;\n  text-overflow: ellipsis;\n  margin-top: 3px;\n  font-weight: 400;\n  font-variant-numeric: tabular-nums;\n}\n@keyframes curvo-notice {\n  from {\n    opacity: 0;\n    transform: translateY(5px);\n  }\n  to {\n    opacity: 1;\n    transform: translateY(0);\n  }\n}\n@media (prefers-reduced-motion: no-preference) {\n  .apd .curvo-toast {\n    animation: curvo-notice 150ms ease-out;\n  }\n}\n.apd .json-viewport {\n  position: relative;\n  display: flex;\n  flex: 1;\n  min-height: 0;\n  min-width: 0;\n}\n.apd .json-find {\n  position: absolute;\n  top: 10px;\n  right: 12px;\n  z-index: 2;\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) 94px repeat(3, 30px);\n  align-items: center;\n  gap: 2px;\n  width: 408px;\n  max-width: calc(100% - 24px);\n  padding: 6px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 10px;\n  background: var(--dsw-alias-bg-overlay);\n  --lift: 0 4px 16px color-mix(in srgb, var(--ink) 10%, transparent);\n  box-shadow: var(--lift);\n  transition:\n    border-color var(--ease),\n    box-shadow var(--ease);\n}\n.apd .json-find:focus-within {\n  border-color: var(--focus);\n  box-shadow:\n    0 0 0 3px var(--halo),\n    var(--lift);\n}\n.apd .json-find {\n  background: var(--dsw-alias-bg-layer-2);\n}\n.apd .json-find input {\n  width: 100%;\n  min-width: 0;\n  height: 30px;\n  padding: 5px 10px;\n  font: 13px/1.5 var(--mono);\n  background: var(--dsw-alias-bg-base);\n  border: 0;\n  border-radius: 6px;\n}\n.apd[data-scheme='light'] .json-find input {\n  background: white;\n}\n.apd .json-find input:focus {\n  outline: none;\n  box-shadow: none;\n}\n.apd .json-find small {\n  font: 11px var(--mono);\n  text-align: center;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  border-right: 1px solid var(--line);\n  line-height: 20px;\n}\n.apd .tree mark {\n  color: inherit;\n  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 32%, transparent);\n  border-radius: 2px;\n}\n.apd .tree mark.current {\n  color: var(--dsw-alias-bg-base);\n  background: var(--blue);\n  outline: 1px solid var(--blue);\n}\n@container (max-width:390px) {\n  .apd .json-find {\n    grid-template-columns: minmax(0, 1fr) 70px repeat(3, 26px);\n    right: 5px;\n    max-width: calc(100% - 10px);\n  }\n  .apd .json-find button.apd-icon {\n    width: 26px;\n  }\n}\n.apd {\n  --line: var(--dsw-alias-border-l1);\n  --soft: var(--dsw-alias-bg-layer-1);\n  --ink: var(--dsw-alias-label-primary);\n  --dim: var(--dsw-alias-label-secondary);\n  --blue: var(--dsw-alias-brand-primary);\n  --mono: ui-monospace, Menlo, monospace;\n  color: var(--ink);\n  background: var(--dsw-alias-bg-base);\n  height: 100%;\n  width: 100%;\n  min-width: 0;\n  overflow: auto;\n  container-type: inline-size;\n  font: 13px/1.55 system-ui;\n}\n.apd * {\n  box-sizing: border-box;\n}\n.apd article {\n  height: 100%;\n  min-height: 610px;\n  max-width: 1550px;\n  margin: auto;\n  padding: 18px clamp(12px, 2.8cqw, 36px);\n  display: grid;\n  grid-template-rows: auto auto minmax(200px, 4fr) minmax(230px, 5fr) auto;\n  gap: 12px;\n}\n.apd header,\n.apd .bar,\n.apd nav,\n.apd footer,\n.apd .line {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n}\n.apd .space {\n  flex: 1;\n}\n.apd header,\n.apd footer,\n.apd .line {\n  flex-wrap: wrap;\n}\n/* Keep the workspace grid stable as the active request and save status change. */\n.apd article > header,\n.apd article > footer {\n  flex-wrap: nowrap;\n  white-space: nowrap;\n}\n.apd article > header {\n  height: 30px;\n}\n.apd article > header .sample-button {\n  height: 30px;\n  padding-block: 0;\n}\n.apd article > header small {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.apd article > footer {\n  height: 28px;\n  overflow-x: auto;\n  scrollbar-width: thin;\n}\n.apd article > footer .tab-notice {\n  flex: none;\n  flex-wrap: nowrap;\n}\n.apd h1 {\n  font-size: 17px;\n  letter-spacing: -0.3px;\n  margin: 0;\n}\n.apd small,\n.apd footer {\n  color: var(--dim);\n}\n.apd small,\n.apd footer,\n.apd header .sample-button {\n  font-size: 12px;\n}\n.apd .good {\n  color: var(--dsw-alias-state-success-primary);\n}\n.apd .warn {\n  color: var(--dsw-alias-state-warn-primary);\n}\n.apd .bad {\n  color: var(--dsw-alias-state-error-primary);\n}\n.apd :is(input, button, textarea, select) {\n  font: inherit;\n  color: inherit;\n  background: transparent;\n  border: 0;\n  min-width: 0;\n}\n.apd button,\n.apd select {\n  cursor: pointer;\n  padding: 6px 10px;\n  white-space: nowrap;\n  border-radius: 6px;\n  flex: none;\n}\n.apd button:not(.switch):hover:not(:disabled),\n.apd button[aria-pressed='true'] {\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--blue);\n}\n.apd :disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n.apd :focus-visible {\n  outline: 2px solid var(--blue);\n  outline-offset: -2px;\n}\n.apd .bar {\n  gap: 0;\n  height: 40px;\n}\n.apd .address {\n  display: flex;\n  align-items: stretch;\n  flex: 1;\n  min-width: 0;\n  height: 100%;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 8px;\n  background: var(--soft);\n}\n.apd .address:focus-within {\n  border-color: var(--blue);\n}\n.apd select {\n  font-weight: 700;\n  border-right: 1px solid var(--line);\n  border-radius: 0;\n  width: 105px;\n}\n.apd option {\n  color: var(--ink);\n  background: var(--soft);\n}\n.apd .address input {\n  flex: 1;\n  padding: 0 13px;\n  font: 13px var(--mono);\n}\n.apd button.primary,\n.apd button.primary:hover:not(:disabled) {\n  margin-left: 10px;\n  height: 100%;\n  padding: 0 26px;\n  font-weight: 650;\n  border-radius: 8px;\n  color: var(--dsw-alias-bg-base);\n  background: var(--blue);\n}\n.apd section {\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n  min-width: 0;\n  border: 1px solid var(--line);\n  border-radius: 10px;\n  overflow: hidden;\n}\n.apd nav,\n.apd .line {\n  flex: none;\n  overflow: auto;\n  padding: 0 10px;\n  border-bottom: 1px solid var(--line);\n  min-height: 43px;\n  gap: 4px;\n}\n.apd nav button {\n  padding: 10px 11px;\n  border-radius: 0;\n  color: var(--dim);\n}\n.apd nav button[aria-pressed='true'] {\n  background: transparent;\n  color: var(--ink);\n  box-shadow: inset 0 -2px var(--blue);\n  font-weight: 600;\n}\n.apd .line {\n  padding: 6px 14px;\n  gap: 12px;\n  background: var(--soft);\n  font-variant-numeric: tabular-nums;\n}\n.apd .pill {\n  background: color-mix(in srgb, currentColor 10%, transparent);\n  font-size: 12px;\n  border-radius: 5px;\n  padding: 3px 8px;\n}\n.apd .scroll,\n.apd pre,\n.apd textarea {\n  flex: 1;\n  overflow: auto;\n  width: 100%;\n  min-height: 0;\n  user-select: text;\n}\n.apd pre,\n.apd textarea {\n  font: 13px/1.7 var(--mono);\n  padding: 14px 17px;\n  margin: 0;\n  resize: none;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n.apd .empty {\n  margin: auto;\n  text-align: center;\n  padding: 18px;\n  color: var(--dim);\n}\n.apd .empty b {\n  display: block;\n  font: 600 24px var(--mono);\n  margin-bottom: 10px;\n  color: var(--blue);\n}\n.apd .alert {\n  padding: 6px 14px;\n  overflow-wrap: anywhere;\n}\n.apd .response-panel > .line {\n  flex-wrap: nowrap;\n}\n.apd .response-panel > .line > :not(.previous-note, .space) {\n  flex-shrink: 0;\n  white-space: nowrap;\n}\n.apd .response-panel .previous-note {\n  flex: 0 1 auto;\n  min-width: 0;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.apd .response-stage,\n.apd .response-content {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n  flex: 1;\n}\n.apd .response-mask {\n  position: absolute;\n  inset: 0;\n  z-index: 3;\n  cursor: wait;\n  background: color-mix(in srgb, var(--dim) 14%, transparent);\n}\n.apd .response-progress {\n  position: absolute;\n  inset: 0 0 auto;\n  height: 2px;\n  overflow: hidden;\n  background: color-mix(in srgb, var(--blue) 10%, transparent);\n}\n.apd .response-progress::before {\n  content: '';\n  display: block;\n  width: 48%;\n  height: 100%;\n  background: linear-gradient(90deg, transparent, var(--blue) 60%, transparent);\n  animation: curvo-request-flow 1.35s ease-in-out infinite;\n}\n@keyframes curvo-request-flow {\n  from {\n    transform: translateX(-100%);\n  }\n  to {\n    transform: translateX(210%);\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .apd .response-progress::before {\n    animation: none;\n    width: 100%;\n  }\n}\n.apd table {\n  width: 100%;\n  table-layout: fixed;\n  border-collapse: collapse;\n  text-align: left;\n}\n.apd td,\n.apd th {\n  padding: 0;\n  border-bottom: 1px solid var(--line);\n  border-right: 1px solid var(--line);\n}\n.apd th {\n  position: sticky;\n  top: 0;\n  font-weight: 500;\n  color: var(--dim);\n  padding: 7px 12px;\n  background: var(--soft);\n  font-size: 12px;\n}\n.apd th:first-child {\n  width: 32%;\n}\n.apd :is(th, td):last-child {\n  width: 42px;\n  text-align: center;\n  border-right: 0;\n}\n.apd td input {\n  width: 100%;\n  padding: 9px 12px;\n  font: 13px/1.5 var(--mono);\n}\n.apd .add {\n  color: var(--blue);\n  margin: 5px;\n}\n.apd .hint {\n  color: var(--dim);\n  padding: 6px 14px;\n  font-size: 12px;\n}\n@container (max-width:620px) {\n  .apd article {\n    min-height: 760px;\n  }\n  .apd .bar select {\n    width: 86px;\n  }\n  .apd button.primary {\n    padding: 0 14px;\n  }\n  .apd nav {\n    padding: 0 4px;\n  }\n  .apd nav button {\n    padding-inline: 8px;\n  }\n  .apd .hint {\n    display: none;\n  }\n}\n.apd article {\n  grid-template-columns: minmax(0, 1fr);\n  grid-template-rows: auto auto auto minmax(310px, 1fr) auto;\n  gap: 10px;\n  min-height: 564px;\n}\n.apd .tab-notice {\n  display: inline-flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  color: var(--ink);\n}\n.apd .tab-notice button {\n  color: var(--blue);\n  padding: 3px 7px;\n  background: var(--soft);\n}\n.apd .panes {\n  display: grid;\n  min-height: 0;\n  grid-template-columns: minmax(0, 1fr);\n}\n.apd textarea.curl-editor,\n.apd .response-panel pre {\n  color: color-mix(in srgb, var(--ink) 52%, var(--dim));\n  font-weight: 350;\n  -webkit-font-smoothing: antialiased;\n}\n.apd .grip {\n  touch-action: none;\n  cursor: row-resize;\n  user-select: none;\n  display: grid;\n  place-items: center;\n}\n.apd .grip:before {\n  content: '';\n  height: 4px;\n  width: 58px;\n  border-radius: 4px;\n  background: var(--dsw-alias-border-l2);\n  transition: width 0.15s;\n}\n.apd .grip:is(:hover, :focus-visible, :active):before {\n  background: var(--blue);\n  width: 92px;\n}\n.apd .full > :not(:last-child) {\n  visibility: hidden;\n  overflow: hidden;\n}\n.apd .panes > section:last-child {\n  border-color: var(--dsw-alias-border-l2);\n}\n.apd .line button {\n  font-size: 12px;\n  padding: 4px 8px;\n}\n.apd .line {\n  gap: 8px;\n}\n.apd tr.managed {\n  color: var(--dim);\n  background: var(--soft);\n}\n.apd tr.managed small {\n  display: block;\n  padding: 0 12px 6px;\n  overflow-wrap: anywhere;\n}\n.apd tr.managed input[readonly] {\n  text-decoration: line-through;\n}\n.apd .listing {\n  padding: 8px 0 18px;\n  font: 13px/22px var(--mono);\n}\n.apd .jrow {\n  display: grid;\n  grid-template-columns: 6ch 22px minmax(0, 1fr);\n  align-items: start;\n  padding-right: 12px;\n}\n.apd .jrow:hover {\n  background: var(--soft);\n}\n.apd .ln {\n  user-select: none;\n  text-align: right;\n  color: var(--dim);\n  font-size: 11px;\n  border-right: 1px solid var(--line);\n  padding-right: 8px;\n}\n.apd .code {\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n.apd .nowrap .listing {\n  width: max-content;\n  min-width: 100%;\n}\n.apd .nowrap .code {\n  white-space: pre;\n}\n.apd .arrow,\n.apd .ellipsis {\n  padding: 0;\n  height: 22px;\n  color: var(--dim);\n  user-select: none;\n}\n.apd .ellipsis {\n  padding: 0 6px;\n  margin: 0 5px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--blue);\n  font-size: 11px;\n}\n.apd .tree {\n  --json-key: #a41515;\n  --json-str: #0651a6;\n  --json-num: #098658;\n  --json-literal: #0000ff;\n  --json-punct: #4a4a4a;\n}\n.apd[data-scheme='light'] .tree {\n  background: #ffffff;\n}\n.apd[data-scheme='light'] .tree .ln {\n  color: #247993;\n}\n.apd[data-scheme='dark'] .tree {\n  --json-key: #ffaaa2;\n  --json-str: #9cdcfe;\n  --json-num: #89dbab;\n  --json-literal: #80afff;\n  --json-punct: #c5cbd3;\n}\n.apd .tree .code {\n  color: var(--json-punct);\n}\n.apd .tok-key {\n  color: var(--json-key);\n}\n.apd .tok-str {\n  color: var(--json-str);\n}\n.apd .tok-num {\n  color: var(--json-num);\n}\n.apd .tok-bool,\n.apd .tok-null {\n  color: var(--json-literal);\n}\n@container (max-width:620px) {\n  .apd article {\n    min-height: 635px;\n  }\n  .apd .line {\n    gap: 5px;\n    padding: 5px 8px;\n  }\n}\n.apd button.apd-action {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  vertical-align: middle;\n}\n.apd .apd-action svg {\n  pointer-events: none;\n  flex: none;\n}\n.apd button.apd-icon {\n  height: 30px;\n  width: 30px;\n  padding: 0;\n  border-radius: 7px;\n  color: var(--dim);\n  box-shadow: none;\n}\n.apd nav .apd-icon {\n  align-self: center;\n}\n.apd button.apd-icon[aria-pressed='true'] {\n  color: var(--blue);\n  background: color-mix(in srgb, var(--blue) 11%, transparent);\n  box-shadow: none;\n}\n.apd button:is(.apd-clear, .apd-remove):hover:not(:disabled) {\n  color: var(--dsw-alias-state-error-primary);\n  background: color-mix(in srgb, currentColor 9%, transparent);\n}\n.apd {\n  --focus: var(--blue);\n  --tint: color-mix(in srgb, var(--blue) 7%, transparent);\n  --halo: color-mix(in srgb, var(--focus) 15%, transparent);\n  --ease: 150ms ease;\n}\n.apd :is(.address, section, tr, input, button, select, textarea) {\n  transition:\n    border-color var(--ease),\n    background-color var(--ease),\n    box-shadow var(--ease),\n    transform 90ms ease;\n}\n.apd section {\n  border-radius: 12px;\n}\n.apd .pill {\n  border-radius: 6px;\n}\n.apd :is(header, footer, .line, .treebar) button,\n.apd button.apd-icon,\n.apd button.add {\n  border-radius: 8px;\n}\n.apd .address,\n.apd button.primary,\n.apd button.primary:hover:not(:disabled) {\n  border-radius: 10px;\n}\n.apd .address {\n  overflow: hidden;\n  border-color: var(--line);\n}\n.apd .address:hover:not(:focus-within) {\n  border-color: var(--dsw-alias-border-l2);\n}\n.apd .address:focus-within {\n  background: var(--dsw-alias-bg-base);\n  border-color: var(--focus);\n  box-shadow: 0 0 0 3px var(--halo);\n}\n.apd .address select:focus-visible {\n  background: var(--tint);\n  box-shadow: inset -2px 0 var(--focus);\n}\n.apd :is(input, textarea) {\n  caret-color: var(--blue);\n}\n.apd ::selection {\n  background: color-mix(in srgb, var(--blue) 24%, transparent);\n  color: var(--ink);\n}\n.apd .address :is(input, select):focus,\n.apd td input:focus,\n.apd section textarea:focus {\n  outline: none;\n}\n.apd .address input:focus,\n.apd section textarea:focus {\n  box-shadow: none;\n}\n.apd .panes section:has(> textarea:focus) {\n  border-color: color-mix(in srgb, var(--focus) 75%, var(--line));\n  box-shadow: 0 0 0 2px var(--halo);\n}\n.apd tr:not(.managed):hover:not(:focus-within) {\n  background: var(--soft);\n}\n.apd tbody tr:focus-within {\n  background: var(--tint);\n}\n.apd .address:has([aria-invalid='true']),\n.apd .panes section:has(> textarea[aria-invalid='true']) {\n  --focus: var(--dsw-alias-state-error-primary);\n  --halo: color-mix(in srgb, var(--focus) 13%, transparent);\n  border-color: var(--focus);\n}\n.apd td input {\n  border-radius: 6px;\n  margin: 3px;\n  width: calc(100% - 6px);\n  padding: 6px 9px;\n}\n.apd td input:focus {\n  background: var(--dsw-alias-bg-base);\n  box-shadow:\n    inset 0 0 0 1px var(--focus),\n    0 0 0 2px var(--halo);\n}\n.apd button.apd-icon:not(.apd-remove):hover:not(:disabled) {\n  background: var(--tint);\n  color: var(--blue);\n}\n.apd button.apd-action:active:not(:disabled) {\n  transform: scale(0.97);\n}\n.apd button.primary:focus-visible {\n  outline-color: var(--dsw-alias-bg-base);\n  outline-offset: -4px;\n}\n.apd .grip:before {\n  transition:\n    width var(--ease),\n    background-color var(--ease);\n}\n.apd header .slogan {\n  font-size: 12px;\n  font-weight: 400;\n  letter-spacing: 0.025em;\n  color: var(--dim);\n  white-space: nowrap;\n}\n.apd .slogan::before {\n  content: '—';\n  margin-right: 8px;\n  color: var(--dim);\n}\n@container (max-width:580px) {\n  .apd header .slogan {\n    display: none;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .apd {\n    --ease: 0s;\n  }\n  .apd button,\n  .apd .grip:before {\n    transition: none;\n  }\n  .apd button.apd-action:active:not(:disabled) {\n    transform: none;\n  }\n}\n.apd table th:first-child,\n.apd table td:first-child {\n  width: 38px;\n  padding: 0;\n  text-align: center;\n}\n.apd table th:nth-child(2) {\n  width: 31%;\n}\n@keyframes curvo-spin {\n  to {\n    transform: rotate(1turn);\n  }\n}\n.apd .primary.apd-cancel svg {\n  animation: curvo-spin 1s linear infinite;\n  transform-origin: center;\n  transform-box: view-box;\n}\n@media (prefers-reduced-motion: reduce) {\n  .apd .primary.apd-cancel svg {\n    animation: none;\n  }\n}\n.apd table input[type='checkbox'] {\n  appearance: none;\n  display: inline-grid;\n  place-content: center;\n  width: 15px;\n  height: 15px;\n  margin: 0;\n  padding: 0;\n  vertical-align: middle;\n  cursor: pointer;\n  border-radius: 4px;\n  border: 1px solid color-mix(in srgb, var(--dim) 48%, transparent);\n  background: transparent;\n  color: var(--ink);\n  box-shadow: none;\n}\n.apd table input[type='checkbox']:is(:checked, :indeterminate) {\n  background: color-mix(in srgb, var(--ink) 14%, var(--dsw-alias-bg-base));\n  border-color: transparent;\n}\n.apd table input[type='checkbox']:checked:after {\n  content: '';\n  width: 4px;\n  height: 8px;\n  border: solid currentColor;\n  border-width: 0 1.6px 1.6px 0;\n  transform: translateY(-1px) rotate(45deg);\n}\n.apd table input[type='checkbox']:indeterminate:after {\n  content: '';\n  width: 8px;\n  height: 2px;\n  background: currentColor;\n  border-radius: 1px;\n}\n.apd table input[type='checkbox']:hover:not(:disabled) {\n  border-color: var(--dim);\n}\n.apd table input[type='checkbox']:focus-visible {\n  outline: 2px solid var(--focus);\n  outline-offset: 2px;\n}\n.apd table input[type='checkbox']:disabled {\n  cursor: default;\n}\n@media (forced-colors: active) {\n  .apd table input[type='checkbox'] {\n    appearance: auto;\n  }\n  .apd table input[type='checkbox']:after {\n    display: none;\n  }\n}\n.apd table tr.off td:not(:first-child):not(:last-child) {\n  color: var(--dim);\n  opacity: 0.7;\n}\n.apd table tr.off input:not([type='checkbox']) {\n  text-decoration: line-through;\n}\n.apd .picker {\n  flex: none;\n}\n.apd .method-picker {\n  width: 110px;\n  border-right: 1px solid var(--line);\n}\n.apd .picker button.pick,\n.apd .picker-list button {\n  display: flex;\n  align-items: center;\n  gap: 9px;\n  justify-content: space-between;\n  width: 100%;\n  color: var(--ink);\n  text-align: left;\n}\n.apd .method-picker .pick {\n  height: 100%;\n  border-radius: 9px 0 0 9px;\n  padding: 0 13px;\n}\n.apd .picker {\n  --paper: var(--dsw-alias-bg-overlay);\n  --chosen: color-mix(in srgb, var(--ink) 7%, var(--paper));\n}\n.apd[data-scheme='light'] .picker {\n  --paper: white;\n}\n.apd .picker .pick,\n.apd .picker .picker-list {\n  background: var(--paper);\n}\n.apd .picker button.pick:is(:hover, [aria-expanded='true']):not(:disabled) {\n  background: var(--chosen);\n}\n.apd .formats {\n  display: flex;\n  align-items: center;\n  flex: 1;\n  min-width: 0;\n  gap: 15px;\n  overflow-x: auto;\n  scrollbar-width: thin;\n  padding: 3px 1px;\n}\n.apd .formats label {\n  display: inline-flex;\n  gap: 6px;\n  align-items: center;\n  cursor: pointer;\n  white-space: nowrap;\n  color: var(--dim);\n  font-size: 12px;\n}\n.apd .formats label:has(:checked),\n.apd .formats label:hover {\n  color: var(--ink);\n}\n.apd .formats input[type='radio'] {\n  appearance: auto;\n  accent-color: var(--blue);\n  margin: 0;\n  width: 14px;\n  height: 14px;\n  cursor: pointer;\n}\n.apd .formats label:has(:disabled) {\n  cursor: default;\n  opacity: 0.65;\n}\n.apd .formats input:focus-visible {\n  outline-offset: 1px;\n}\n.apd .picker svg {\n  flex: none;\n}\n.apd .pick svg {\n  color: var(--dim);\n  transition: transform var(--ease);\n}\n.apd .pick[aria-expanded='true'] svg {\n  transform: rotate(180deg);\n}\n.apd .picker-list {\n  position: fixed;\n  inset: auto;\n  margin: 0;\n  padding: 5px;\n  overflow: auto;\n  overscroll-behavior: contain;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 11px;\n  background: var(--dsw-alias-bg-overlay);\n  box-shadow: 0 6px 24px color-mix(in srgb, var(--ink) 14%, transparent);\n  font: inherit;\n}\n.apd .picker-list button {\n  min-height: 35px;\n  border-radius: 7px;\n  padding: 7px 10px;\n  font-size: 13px;\n}\n.apd .picker-list button:is([aria-selected='true'], :hover:not(:disabled)) {\n  background: var(--chosen);\n  color: var(--ink);\n}\n.apd .picker-list button:focus-visible {\n  outline: 1px solid var(--blue);\n  outline-offset: -1px;\n}\n.apd .picker-list svg {\n  color: var(--blue);\n}\n.apd .picker-list small {\n  flex: 1;\n  color: var(--dim);\n  text-align: right;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  font: 11px var(--mono);\n}\n.apd .picker-list button:not([aria-selected='true']) small {\n  margin-right: 25px;\n}\n.apd [data-verb] {\n  font: 650 13px/1.5 var(--mono);\n  letter-spacing: 0.025em;\n  color: var(--verb);\n}\n.apd [data-verb='GET'] {\n  --verb: #137951;\n}\n.apd [data-verb='POST'] {\n  --verb: #a35f05;\n}\n.apd [data-verb='PUT'] {\n  --verb: #225fc4;\n}\n.apd [data-verb='PATCH'] {\n  --verb: #8252b9;\n}\n.apd [data-verb='DELETE'] {\n  --verb: #c13242;\n}\n.apd [data-verb='HEAD'] {\n  --verb: #087780;\n}\n.apd [data-verb='OPTIONS'] {\n  --verb: #a33877;\n}\n.apd[data-scheme='dark'] [data-verb] {\n  color: color-mix(in srgb, var(--verb) 46%, var(--ink));\n}\n@container (max-width:620px) {\n  .apd .method-picker {\n    width: 93px;\n  }\n  .apd .method-picker button.pick {\n    padding: 0 8px;\n    gap: 3px;\n  }\n  .apd .body-picker button.pick {\n    min-width: 100px;\n  }\n}\n.apd .prefs {\n  max-width: 740px;\n  margin: auto;\n  padding: clamp(16px, 4cqw, 42px);\n}\n.apd .prefs h1 {\n  font-size: 19px;\n  font-weight: 600;\n  margin: 18px 0 8px;\n}\n.apd .prefs p {\n  color: var(--dim);\n  margin: 6px 0 20px;\n}\n.apd .setting {\n  padding: 12px 16px;\n  display: flex;\n  align-items: center;\n  gap: 20px;\n}\n.apd .setting + .setting {\n  border-top: 1px solid var(--line);\n}\n.apd .prefs .danger {\n  color: var(--dsw-alias-state-error-primary);\n  background: color-mix(in srgb, currentColor 7%, transparent);\n}\n.apd .prefs .danger:hover:not(:disabled) {\n  color: var(--dsw-alias-state-error-primary);\n  background: color-mix(in srgb, currentColor 14%, transparent);\n}\n.apd .prefs-confirm {\n  margin: auto;\n  width: min(400px, calc(100vw - 32px));\n  padding: 20px;\n  border: 1px solid var(--line);\n  border-radius: 14px;\n  color: var(--ink);\n  background: var(--dsw-alias-bg-overlay);\n}\n.apd .prefs-confirm::backdrop {\n  background: rgb(0 0 0 / 32%);\n}\n.apd .prefs-confirm p {\n  margin: 10px 0 20px;\n  line-height: 1.65;\n}\n.apd .prefs-confirm > div {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n}\n.apd .timeout-field {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  color: var(--dim);\n}\n.apd .timeout-field input {\n  width: 82px;\n  border-radius: 8px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  padding: 6px 8px;\n  background: var(--soft);\n  color: var(--ink);\n  text-align: center;\n}\n.apd .timeout-field input:focus {\n  outline: none;\n  border-color: var(--focus);\n  box-shadow: 0 0 0 3px var(--halo);\n}\n.apd .timeout-field input[aria-invalid='true'] {\n  border-color: var(--dsw-alias-state-error-primary);\n}\n.apd .setting div {\n  flex: 1;\n}\n.apd .prefs .setting-title {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n}\n.apd .prefs .setting-title > strong {\n  font-weight: 400;\n}\n.apd .prefs button.switch {\n  width: 42px;\n  height: 24px;\n  display: flex;\n  align-items: center;\n  border-radius: 9px;\n  padding: 3px;\n  --track: color-mix(in srgb, var(--ink) 16%, var(--dsw-alias-bg-base));\n  background: var(--track);\n  box-shadow: inset 0 0 0 1px var(--line);\n}\n.apd[data-scheme='dark'] .prefs button.switch[aria-checked='false'] {\n  --track: color-mix(in srgb, var(--ink) 23%, var(--dsw-alias-bg-base));\n}\n.apd .prefs button.switch[aria-checked='true'] {\n  --track: color-mix(in srgb, var(--blue) 78%, var(--dsw-alias-bg-base));\n  box-shadow: none;\n}\n.apd[data-scheme='dark'] .prefs button.switch[aria-checked='true'] {\n  --track: color-mix(in srgb, var(--blue) 85%, var(--ink));\n}\n.apd .prefs button.switch:hover:not(:disabled) {\n  box-shadow: 0 0 0 4px color-mix(in srgb, var(--track) 18%, transparent);\n}\n.apd .prefs button.switch:focus-visible {\n  outline-offset: 3px;\n}\n.apd .switch-thumb {\n  display: grid;\n  place-items: center;\n  width: 18px;\n  height: 18px;\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-base);\n  color: var(--blue);\n  box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 18%, transparent);\n  transition: transform var(--ease);\n}\n.apd[data-scheme='dark'] .switch-thumb {\n  background: var(--ink);\n  color: var(--dsw-alias-bg-base);\n  box-shadow: none;\n}\n.apd .switch-thumb svg {\n  opacity: 0;\n  transition: opacity var(--ease);\n}\n.apd .switch[aria-checked='true'] .switch-thumb {\n  transform: translateX(18px);\n}\n.apd .switch[aria-checked='true'] .switch-thumb svg {\n  opacity: 1;\n}\n@media (forced-colors: active) {\n  .apd .prefs button.switch {\n    outline: 1px solid ButtonText;\n  }\n  .apd .prefs .switch .switch-thumb {\n    forced-color-adjust: none;\n    background: ButtonText;\n    color: ButtonFace;\n  }\n}\n.apd .prefs footer {\n  margin: 14px 2px;\n  min-height: 24px;\n}\n.apd .version {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  color: var(--dim);\n  font-size: 12px;\n  white-space: nowrap;\n}\n.apd .version small {\n  font: 11px var(--mono);\n  padding: 2px 6px;\n  border-radius: 6px;\n  background: var(--soft);\n}\n@media (forced-colors: active) {\n  .apd :is(input, select, textarea):focus {\n    outline: 2px solid Highlight !important;\n    outline-offset: -3px;\n  }\n}\n";
+var main_default = ".apd .response-panel {\n  position: relative;\n}\n.apd .curvo-toast {\n  position: absolute;\n  right: 14px;\n  bottom: 14px;\n  z-index: 3;\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  width: max-content;\n  max-width: min(380px, calc(100% - 28px));\n  padding: 10px 15px 10px 11px;\n  border-radius: 12px;\n  border: 1px solid var(--line);\n  background: var(--dsw-alias-bg-overlay);\n  box-shadow:\n    0 2px 5px color-mix(in srgb, var(--ink) 5%, transparent),\n    0 8px 24px color-mix(in srgb, var(--ink) 10%, transparent);\n  pointer-events: none;\n}\n.apd .curvo-toast svg {\n  flex: none;\n  box-sizing: content-box;\n  padding: 5px;\n  border-radius: 50%;\n  background: color-mix(in srgb, currentColor 12%, transparent);\n}\n.apd .curvo-toast div {\n  min-width: 0;\n  color: var(--ink);\n  font-size: 13px;\n  font-weight: 500;\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n.apd .curvo-toast small {\n  display: block;\n  overflow: hidden;\n  white-space: nowrap;\n  text-overflow: ellipsis;\n  margin-top: 3px;\n  font-weight: 400;\n  font-variant-numeric: tabular-nums;\n}\n@keyframes curvo-notice {\n  from {\n    opacity: 0;\n    transform: translateY(5px);\n  }\n  to {\n    opacity: 1;\n    transform: translateY(0);\n  }\n}\n@media (prefers-reduced-motion: no-preference) {\n  .apd .curvo-toast {\n    animation: curvo-notice 150ms ease-out;\n  }\n}\n.apd .json-viewport {\n  position: relative;\n  display: flex;\n  flex: 1;\n  min-height: 0;\n  min-width: 0;\n}\n.apd .json-find {\n  position: absolute;\n  top: 10px;\n  right: 12px;\n  z-index: 2;\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) 94px repeat(3, 30px);\n  align-items: center;\n  gap: 2px;\n  width: 408px;\n  max-width: calc(100% - 24px);\n  padding: 6px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 10px;\n  background: var(--dsw-alias-bg-overlay);\n  --lift: 0 4px 16px color-mix(in srgb, var(--ink) 10%, transparent);\n  box-shadow: var(--lift);\n  transition:\n    border-color var(--ease),\n    box-shadow var(--ease);\n}\n.apd .json-find:focus-within {\n  border-color: var(--focus);\n  box-shadow:\n    0 0 0 3px var(--halo),\n    var(--lift);\n}\n.apd .json-find {\n  background: var(--dsw-alias-bg-layer-2);\n}\n.apd .json-find input {\n  width: 100%;\n  min-width: 0;\n  height: 30px;\n  padding: 5px 10px;\n  font: 13px/1.5 var(--mono);\n  background: var(--dsw-alias-bg-base);\n  border: 0;\n  border-radius: 6px;\n}\n.apd[data-scheme='light'] .json-find input {\n  background: white;\n}\n.apd .json-find input:focus {\n  outline: none;\n  box-shadow: none;\n}\n.apd .json-find small {\n  font: 11px var(--mono);\n  text-align: center;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  border-right: 1px solid var(--line);\n  line-height: 20px;\n}\n.apd .tree mark {\n  color: inherit;\n  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 32%, transparent);\n  border-radius: 2px;\n}\n.apd .tree mark.current {\n  color: var(--dsw-alias-bg-base);\n  background: var(--blue);\n  outline: 1px solid var(--blue);\n}\n@container (max-width:390px) {\n  .apd .json-find {\n    grid-template-columns: minmax(0, 1fr) 70px repeat(3, 26px);\n    right: 5px;\n    max-width: calc(100% - 10px);\n  }\n  .apd .json-find button.apd-icon {\n    width: 26px;\n  }\n}\n.apd {\n  --line: var(--dsw-alias-border-l1);\n  --soft: var(--dsw-alias-bg-layer-1);\n  --ink: var(--dsw-alias-label-primary);\n  --dim: var(--dsw-alias-label-secondary);\n  --blue: var(--dsw-alias-brand-primary);\n  --mono: ui-monospace, Menlo, monospace;\n  color: var(--ink);\n  background: var(--dsw-alias-bg-base);\n  height: 100%;\n  width: 100%;\n  min-width: 0;\n  overflow: auto;\n  container-type: inline-size;\n  font: 13px/1.55 system-ui;\n}\n.apd * {\n  box-sizing: border-box;\n}\n.apd article {\n  height: 100%;\n  min-height: 610px;\n  max-width: 1550px;\n  margin: auto;\n  padding: 18px clamp(12px, 2.8cqw, 36px);\n  display: grid;\n  grid-template-rows: auto auto minmax(200px, 4fr) minmax(230px, 5fr) auto;\n  gap: 12px;\n}\n.apd header,\n.apd .bar,\n.apd nav,\n.apd footer,\n.apd .line {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n}\n.apd .space {\n  flex: 1;\n}\n.apd header,\n.apd footer,\n.apd .line {\n  flex-wrap: wrap;\n}\n/* Keep the workspace grid stable as the active request and save status change. */\n.apd article > header,\n.apd article > footer {\n  flex-wrap: nowrap;\n  white-space: nowrap;\n}\n.apd article > header {\n  height: 30px;\n}\n.apd article > header .sample-button {\n  height: 30px;\n  padding-block: 0;\n}\n.apd article > header small {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.apd article > footer {\n  height: 28px;\n  overflow-x: auto;\n  scrollbar-width: thin;\n}\n.apd article > footer .tab-notice {\n  flex: none;\n  flex-wrap: nowrap;\n}\n.apd h1 {\n  font-size: 17px;\n  letter-spacing: -0.3px;\n  margin: 0;\n}\n.apd small,\n.apd footer {\n  color: var(--dim);\n}\n.apd small,\n.apd footer,\n.apd header .sample-button {\n  font-size: 12px;\n}\n.apd .good {\n  color: var(--dsw-alias-state-success-primary);\n}\n.apd .warn {\n  color: var(--dsw-alias-state-warn-primary);\n}\n.apd .bad {\n  color: var(--dsw-alias-state-error-primary);\n}\n.apd :is(input, button, textarea, select) {\n  font: inherit;\n  color: inherit;\n  background: transparent;\n  border: 0;\n  min-width: 0;\n}\n.apd button,\n.apd select {\n  cursor: pointer;\n  padding: 6px 10px;\n  white-space: nowrap;\n  border-radius: 6px;\n  flex: none;\n}\n.apd button:not(.switch):hover:not(:disabled),\n.apd button[aria-pressed='true'] {\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--blue);\n}\n.apd :disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n.apd :focus-visible {\n  outline: 2px solid var(--blue);\n  outline-offset: -2px;\n}\n.apd .bar {\n  gap: 0;\n  height: 40px;\n}\n.apd .address {\n  display: flex;\n  align-items: stretch;\n  flex: 1;\n  min-width: 0;\n  height: 100%;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 8px;\n  background: var(--soft);\n}\n.apd .address:focus-within {\n  border-color: var(--blue);\n}\n.apd select {\n  font-weight: 700;\n  border-right: 1px solid var(--line);\n  border-radius: 0;\n  width: 105px;\n}\n.apd option {\n  color: var(--ink);\n  background: var(--soft);\n}\n.apd .address input {\n  flex: 1;\n  padding: 0 13px;\n  font: 13px var(--mono);\n}\n.apd button.primary,\n.apd button.primary:hover:not(:disabled) {\n  margin-left: 10px;\n  height: 100%;\n  padding: 0 26px;\n  font-weight: 650;\n  border-radius: 8px;\n  color: var(--dsw-alias-bg-base);\n  background: var(--blue);\n}\n.apd section {\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n  min-width: 0;\n  border: 1px solid var(--line);\n  border-radius: 10px;\n  overflow: hidden;\n}\n.apd nav,\n.apd .line {\n  flex: none;\n  overflow: auto;\n  padding: 0 10px;\n  border-bottom: 1px solid var(--line);\n  min-height: 43px;\n  gap: 4px;\n}\n.apd nav button {\n  padding: 10px 11px;\n  border-radius: 0;\n  color: var(--dim);\n}\n.apd nav button[aria-pressed='true'] {\n  background: transparent;\n  color: var(--ink);\n  box-shadow: inset 0 -2px var(--blue);\n  font-weight: 600;\n}\n.apd .line {\n  padding: 6px 14px;\n  gap: 12px;\n  background: var(--soft);\n  font-variant-numeric: tabular-nums;\n}\n.apd .pill {\n  background: color-mix(in srgb, currentColor 10%, transparent);\n  font-size: 12px;\n  border-radius: 5px;\n  padding: 3px 8px;\n}\n.apd .scroll,\n.apd pre,\n.apd textarea {\n  flex: 1;\n  overflow: auto;\n  width: 100%;\n  min-height: 0;\n  user-select: text;\n}\n.apd pre,\n.apd textarea {\n  font: 13px/1.7 var(--mono);\n  padding: 14px 17px;\n  margin: 0;\n  resize: none;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n.apd .empty {\n  margin: auto;\n  text-align: center;\n  padding: 18px;\n  color: var(--dim);\n}\n.apd .empty b {\n  display: block;\n  font: 600 24px var(--mono);\n  margin-bottom: 10px;\n  color: var(--blue);\n}\n.apd .alert {\n  padding: 6px 14px;\n  overflow-wrap: anywhere;\n}\n.apd .response-panel > .line {\n  flex-wrap: nowrap;\n}\n.apd .response-panel > .line > :not(.previous-note, .space) {\n  flex-shrink: 0;\n  white-space: nowrap;\n}\n.apd .response-panel .previous-note {\n  flex: 0 1 auto;\n  min-width: 0;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.apd .response-stage,\n.apd .response-content {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n  flex: 1;\n}\n.apd .response-mask {\n  position: absolute;\n  inset: 0;\n  z-index: 3;\n  cursor: wait;\n  background: color-mix(in srgb, var(--dim) 14%, transparent);\n}\n.apd .response-progress {\n  position: absolute;\n  inset: 0 0 auto;\n  height: 2px;\n  overflow: hidden;\n  background: color-mix(in srgb, var(--blue) 10%, transparent);\n}\n.apd .response-progress::before {\n  content: '';\n  display: block;\n  width: 48%;\n  height: 100%;\n  background: linear-gradient(90deg, transparent, var(--blue) 60%, transparent);\n  animation: curvo-request-flow 1.35s ease-in-out infinite;\n}\n@keyframes curvo-request-flow {\n  from {\n    transform: translateX(-100%);\n  }\n  to {\n    transform: translateX(210%);\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .apd .response-progress::before {\n    animation: none;\n    width: 100%;\n  }\n}\n.apd table {\n  width: 100%;\n  table-layout: fixed;\n  border-collapse: separate;\n  border-spacing: 0;\n  text-align: left;\n}\n.apd td,\n.apd th {\n  padding: 0;\n  border-bottom: 1px solid var(--line);\n  border-right: 1px solid var(--line);\n}\n.apd thead {\n  position: sticky;\n  top: 0;\n  z-index: 1;\n  background: var(--dsw-alias-bg-base);\n}\n/* Keep transformed checkmarks and focused inputs below the sticky select-all cell. */\n.apd tbody {\n  isolation: isolate;\n}\n.apd th {\n  font-weight: 500;\n  color: var(--dim);\n  padding: 7px 12px;\n  background: var(--soft);\n  font-size: 12px;\n}\n.apd th:first-child {\n  width: 32%;\n}\n.apd :is(th, td):last-child {\n  width: 42px;\n  text-align: center;\n  border-right: 0;\n}\n.apd td input {\n  width: 100%;\n  padding: 9px 12px;\n  font: 13px/1.5 var(--mono);\n}\n.apd .add {\n  color: var(--blue);\n  margin: 5px;\n}\n.apd .hint {\n  color: var(--dim);\n  padding: 6px 14px;\n  font-size: 12px;\n}\n@container (max-width:620px) {\n  .apd article {\n    min-height: 760px;\n  }\n  .apd .bar select {\n    width: 86px;\n  }\n  .apd button.primary {\n    padding: 0 14px;\n  }\n  .apd nav {\n    padding: 0 4px;\n  }\n  .apd nav button {\n    padding-inline: 8px;\n  }\n  .apd .hint {\n    display: none;\n  }\n}\n.apd article {\n  grid-template-columns: minmax(0, 1fr);\n  grid-template-rows: auto auto auto minmax(310px, 1fr) auto;\n  gap: 10px;\n  min-height: 564px;\n}\n.apd .tab-notice {\n  display: inline-flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  color: var(--ink);\n}\n.apd .tab-notice button {\n  color: var(--blue);\n  padding: 3px 7px;\n  background: var(--soft);\n}\n.apd .panes {\n  display: grid;\n  min-height: 0;\n  grid-template-columns: minmax(0, 1fr);\n}\n.apd textarea.curl-editor,\n.apd .response-panel pre {\n  color: color-mix(in srgb, var(--ink) 52%, var(--dim));\n  font-weight: 350;\n  -webkit-font-smoothing: antialiased;\n}\n.apd .grip {\n  touch-action: none;\n  cursor: row-resize;\n  user-select: none;\n  display: grid;\n  place-items: center;\n}\n.apd .grip:before {\n  content: '';\n  height: 4px;\n  width: 58px;\n  border-radius: 4px;\n  background: var(--dsw-alias-border-l2);\n  transition: width 0.15s;\n}\n.apd .grip:is(:hover, :focus-visible, :active):before {\n  background: var(--blue);\n  width: 92px;\n}\n.apd .full > :not(:last-child) {\n  visibility: hidden;\n  overflow: hidden;\n}\n.apd .panes > section:last-child {\n  border-color: var(--dsw-alias-border-l2);\n}\n.apd .line button {\n  font-size: 12px;\n  padding: 4px 8px;\n}\n.apd .line {\n  gap: 8px;\n}\n.apd tr.managed {\n  color: var(--dim);\n  background: var(--soft);\n}\n.apd nav button.managed-toggle {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  font-size: 12px;\n  padding: 6px 8px;\n  border-radius: 6px;\n}\n.apd .listing {\n  padding: 8px 0 18px;\n  font: 13px/22px var(--mono);\n}\n.apd .jrow {\n  display: grid;\n  grid-template-columns: 6ch 22px minmax(0, 1fr) 24px;\n  align-items: start;\n  padding-right: 6px;\n}\n.apd .jrow:is(:hover, :has(:focus-visible), .inspecting) {\n  background: color-mix(in srgb, var(--ink) 5%, transparent);\n}\n.apd .jrow .node-copy {\n  position: sticky;\n  right: 6px;\n  display: grid;\n  place-items: center;\n  width: 22px;\n  height: 22px;\n  padding: 0;\n  color: var(--dim);\n  opacity: 0;\n  pointer-events: none;\n  user-select: none;\n  transition:\n    opacity 120ms ease,\n    color 120ms ease;\n}\n.apd .jrow:is(:hover, :has(:focus-visible), .inspecting) .node-copy,\n.apd .jrow .node-copy.copied {\n  opacity: 1;\n  pointer-events: auto;\n}\n.apd .nowrap .node-copy {\n  background: var(--dsw-alias-bg-overlay);\n}\n.apd .jrow .node-copy:hover:not(:disabled) {\n  color: var(--blue);\n  background: var(--dsw-alias-bg-layer-2);\n}\n.apd .jrow button.node-copy.copied {\n  color: var(--dsw-alias-state-success-primary);\n}\n@media (hover: none) {\n  .apd .jrow .node-copy {\n    opacity: 1;\n    pointer-events: auto;\n  }\n}\n.apd .ln {\n  user-select: none;\n  text-align: right;\n  color: var(--dim);\n  font-size: 11px;\n  border-right: 1px solid var(--line);\n  padding-right: 8px;\n}\n.apd .code {\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n.apd .nowrap .listing {\n  width: max-content;\n  min-width: 100%;\n}\n.apd .nowrap .code {\n  white-space: pre;\n}\n.apd .arrow,\n.apd .ellipsis {\n  padding: 0;\n  height: 22px;\n  color: var(--dim);\n  user-select: none;\n}\n.apd .ellipsis {\n  padding: 0 6px;\n  margin: 0 5px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--blue);\n  font-size: 11px;\n}\n.apd .tree {\n  --json-key: #a41515;\n  --json-str: #0651a6;\n  --json-num: #098658;\n  --json-literal: #0000ff;\n  --json-punct: #4a4a4a;\n}\n.apd[data-scheme='light'] .tree {\n  background: #ffffff;\n}\n.apd[data-scheme='light'] .tree .ln {\n  color: #247993;\n}\n.apd[data-scheme='dark'] .tree {\n  --json-key: #ffaaa2;\n  --json-str: #9cdcfe;\n  --json-num: #89dbab;\n  --json-literal: #80afff;\n  --json-punct: #c5cbd3;\n}\n.apd .tree .code {\n  color: var(--json-punct);\n}\n.apd .tok-key {\n  color: var(--json-key);\n}\n.apd .tok-str {\n  color: var(--json-str);\n}\n.apd .tok-num {\n  color: var(--json-num);\n}\n.apd .tok-bool,\n.apd .tok-null {\n  color: var(--json-literal);\n}\n@container (max-width:620px) {\n  .apd article {\n    min-height: 635px;\n  }\n  .apd .line {\n    gap: 5px;\n    padding: 5px 8px;\n  }\n}\n.apd button.apd-action {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  vertical-align: middle;\n}\n.apd .apd-action svg {\n  pointer-events: none;\n  flex: none;\n}\n.apd button.apd-icon {\n  height: 30px;\n  width: 30px;\n  padding: 0;\n  border-radius: 7px;\n  color: var(--dim);\n  box-shadow: none;\n}\n.apd nav .apd-icon {\n  align-self: center;\n}\n.apd button.apd-icon[aria-pressed='true'] {\n  color: var(--blue);\n  background: color-mix(in srgb, var(--blue) 11%, transparent);\n  box-shadow: none;\n}\n.apd button:is(.apd-clear, .apd-remove):hover:not(:disabled) {\n  color: var(--dsw-alias-state-error-primary);\n  background: color-mix(in srgb, currentColor 9%, transparent);\n}\n.apd {\n  --focus: var(--blue);\n  --tint: color-mix(in srgb, var(--blue) 7%, transparent);\n  --halo: color-mix(in srgb, var(--focus) 15%, transparent);\n  --ease: 150ms ease;\n}\n.apd :is(.address, section, tr, input, button, select, textarea) {\n  transition:\n    border-color var(--ease),\n    background-color var(--ease),\n    box-shadow var(--ease),\n    transform 90ms ease;\n}\n.apd section {\n  border-radius: 12px;\n}\n.apd .pill {\n  border-radius: 6px;\n}\n.apd :is(header, footer, .line, .treebar) button,\n.apd button.apd-icon,\n.apd button.add {\n  border-radius: 8px;\n}\n.apd .address,\n.apd button.primary,\n.apd button.primary:hover:not(:disabled) {\n  border-radius: 10px;\n}\n.apd .address {\n  overflow: hidden;\n  border-color: var(--line);\n}\n.apd .address:hover:not(:focus-within) {\n  border-color: var(--dsw-alias-border-l2);\n}\n.apd .address:focus-within {\n  background: var(--dsw-alias-bg-base);\n  border-color: var(--focus);\n  box-shadow: 0 0 0 3px var(--halo);\n}\n.apd .address select:focus-visible {\n  background: var(--tint);\n  box-shadow: inset -2px 0 var(--focus);\n}\n.apd :is(input, textarea) {\n  caret-color: var(--blue);\n}\n.apd ::selection {\n  background: color-mix(in srgb, var(--blue) 24%, transparent);\n  color: var(--ink);\n}\n.apd .address :is(input, select):focus,\n.apd td input:focus,\n.apd section textarea:focus {\n  outline: none;\n}\n.apd .address input:focus,\n.apd section textarea:focus {\n  box-shadow: none;\n}\n.apd .panes section:has(> textarea:focus) {\n  border-color: color-mix(in srgb, var(--focus) 75%, var(--line));\n  box-shadow: 0 0 0 2px var(--halo);\n}\n.apd tr:not(.managed):hover:not(:focus-within) {\n  background: var(--soft);\n}\n.apd tbody tr:focus-within {\n  background: var(--tint);\n}\n.apd .address:has([aria-invalid='true']),\n.apd .panes section:has(> textarea[aria-invalid='true']) {\n  --focus: var(--dsw-alias-state-error-primary);\n  --halo: color-mix(in srgb, var(--focus) 13%, transparent);\n  border-color: var(--focus);\n}\n.apd td input {\n  border-radius: 6px;\n  margin: 3px;\n  width: calc(100% - 6px);\n  padding: 6px 9px;\n}\n.apd td input:focus {\n  background: var(--dsw-alias-bg-base);\n  box-shadow:\n    inset 0 0 0 1px var(--focus),\n    0 0 0 2px var(--halo);\n}\n.apd button.apd-icon:not(.apd-remove):hover:not(:disabled) {\n  background: var(--tint);\n  color: var(--blue);\n}\n.apd button.apd-action:active:not(:disabled) {\n  transform: scale(0.97);\n}\n.apd button.primary:focus-visible {\n  outline-color: var(--dsw-alias-bg-base);\n  outline-offset: -4px;\n}\n.apd .grip:before {\n  transition:\n    width var(--ease),\n    background-color var(--ease);\n}\n.apd header .slogan {\n  font-size: 12px;\n  font-weight: 400;\n  letter-spacing: 0.025em;\n  color: var(--dim);\n  white-space: nowrap;\n}\n.apd .slogan::before {\n  content: '—';\n  margin-right: 8px;\n  color: var(--dim);\n}\n@container (max-width:580px) {\n  .apd header .slogan {\n    display: none;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .apd {\n    --ease: 0s;\n  }\n  .apd button,\n  .apd .grip:before {\n    transition: none;\n  }\n  .apd button.apd-action:active:not(:disabled) {\n    transform: none;\n  }\n}\n.apd table th:first-child,\n.apd table td:first-child {\n  width: 38px;\n  padding: 0;\n  text-align: center;\n}\n.apd table th:nth-child(2) {\n  width: 31%;\n}\n@keyframes curvo-spin {\n  to {\n    transform: rotate(1turn);\n  }\n}\n.apd .primary.apd-cancel svg {\n  animation: curvo-spin 1s linear infinite;\n  transform-origin: center;\n  transform-box: view-box;\n}\n@media (prefers-reduced-motion: reduce) {\n  .apd .primary.apd-cancel svg {\n    animation: none;\n  }\n}\n.apd table input[type='checkbox'] {\n  appearance: none;\n  display: inline-grid;\n  place-content: center;\n  width: 15px;\n  height: 15px;\n  margin: 0;\n  padding: 0;\n  vertical-align: middle;\n  cursor: pointer;\n  border-radius: 4px;\n  border: 1px solid color-mix(in srgb, var(--dim) 48%, transparent);\n  background: transparent;\n  color: var(--ink);\n  box-shadow: none;\n}\n.apd table input[type='checkbox']:is(:checked, :indeterminate) {\n  background: color-mix(in srgb, var(--ink) 14%, var(--dsw-alias-bg-base));\n  border-color: transparent;\n}\n.apd table input[type='checkbox']:checked:after {\n  content: '';\n  width: 4px;\n  height: 8px;\n  border: solid currentColor;\n  border-width: 0 1.6px 1.6px 0;\n  transform: translateY(-1px) rotate(45deg);\n}\n.apd table input[type='checkbox']:indeterminate:after {\n  content: '';\n  width: 8px;\n  height: 2px;\n  background: currentColor;\n  border-radius: 1px;\n}\n.apd table input[type='checkbox']:hover:not(:disabled) {\n  border-color: var(--dim);\n}\n.apd table input[type='checkbox']:focus-visible {\n  outline: 2px solid var(--focus);\n  outline-offset: 2px;\n}\n.apd table input[type='checkbox']:disabled {\n  cursor: default;\n}\n@media (forced-colors: active) {\n  .apd table input[type='checkbox'] {\n    appearance: auto;\n  }\n  .apd table input[type='checkbox']:after {\n    display: none;\n  }\n}\n.apd table tr.off td:not(:first-child):not(:last-child) {\n  color: var(--dim);\n  opacity: 0.7;\n}\n.apd table tr.off input:not([type='checkbox']) {\n  text-decoration: line-through;\n}\n.apd .picker {\n  flex: none;\n}\n.apd .method-picker {\n  width: 110px;\n  border-right: 1px solid var(--line);\n}\n.apd .picker button.pick,\n.apd .picker-list button {\n  display: flex;\n  align-items: center;\n  gap: 9px;\n  justify-content: space-between;\n  width: 100%;\n  color: var(--ink);\n  text-align: left;\n}\n.apd .method-picker .pick {\n  height: 100%;\n  border-radius: 9px 0 0 9px;\n  padding: 0 13px;\n}\n.apd :is(.picker, .rt-menu, .prefs-confirm) {\n  --paper: var(--dsw-alias-bg-overlay);\n  --chosen: color-mix(in srgb, var(--ink) 7%, var(--paper));\n}\n.apd[data-scheme='light'] :is(.picker, .rt-menu, .prefs-confirm) {\n  --paper: white;\n}\n.apd .picker .pick,\n.apd .picker .picker-list {\n  background: var(--paper);\n}\n.apd .picker button.pick:is(:hover, [aria-expanded='true']):not(:disabled) {\n  background: var(--chosen);\n}\n.apd .formats {\n  display: flex;\n  align-items: center;\n  flex: 1;\n  min-width: 0;\n  gap: 15px;\n  overflow-x: auto;\n  scrollbar-width: thin;\n  padding: 3px 1px;\n}\n.apd .formats label {\n  display: inline-flex;\n  gap: 6px;\n  align-items: center;\n  cursor: pointer;\n  white-space: nowrap;\n  color: var(--dim);\n  font-size: 12px;\n}\n.apd .formats label:has(:checked),\n.apd .formats label:hover {\n  color: var(--ink);\n}\n.apd .formats input[type='radio'] {\n  appearance: auto;\n  accent-color: var(--blue);\n  margin: 0;\n  width: 14px;\n  height: 14px;\n  cursor: pointer;\n}\n.apd .formats label:has(:disabled) {\n  cursor: default;\n  opacity: 0.65;\n}\n.apd .formats input:focus-visible {\n  outline-offset: 1px;\n}\n.apd .picker svg {\n  flex: none;\n}\n.apd .pick svg {\n  color: var(--dim);\n  transition: transform var(--ease);\n}\n.apd .pick[aria-expanded='true'] svg {\n  transform: rotate(180deg);\n}\n.apd .picker-list {\n  position: fixed;\n  inset: auto;\n  margin: 0;\n  padding: 5px;\n  overflow: auto;\n  overscroll-behavior: contain;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 11px;\n  background: var(--dsw-alias-bg-overlay);\n  box-shadow: 0 6px 24px color-mix(in srgb, var(--ink) 14%, transparent);\n  font: inherit;\n}\n.apd :is(.picker-list, .rt-menu) button {\n  min-height: 35px;\n  border-radius: 7px;\n  padding: 7px 10px;\n  font-size: 13px;\n}\n.apd .picker-list button:is([aria-selected='true'], :hover:not(:disabled)),\n.apd .rt-menu button:is([aria-current='true'], :hover:not(:disabled)) {\n  background: var(--chosen);\n  color: var(--ink);\n}\n.apd .picker-list button:focus-visible {\n  outline: 1px solid var(--blue);\n  outline-offset: -1px;\n}\n.apd .picker-list svg {\n  color: var(--blue);\n}\n.apd .picker-list small {\n  flex: 1;\n  color: var(--dim);\n  text-align: right;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  font: 11px var(--mono);\n}\n.apd .picker-list button:not([aria-selected='true']) small {\n  margin-right: 25px;\n}\n.apd [data-verb] {\n  font: 650 13px/1.5 var(--mono);\n  letter-spacing: 0.025em;\n  color: var(--verb);\n}\n.apd [data-verb='GET'] {\n  --verb: #137951;\n}\n.apd [data-verb='POST'] {\n  --verb: #a35f05;\n}\n.apd [data-verb='PUT'] {\n  --verb: #225fc4;\n}\n.apd [data-verb='PATCH'] {\n  --verb: #8252b9;\n}\n.apd [data-verb='DELETE'] {\n  --verb: #c13242;\n}\n.apd [data-verb='HEAD'] {\n  --verb: #087780;\n}\n.apd [data-verb='OPTIONS'] {\n  --verb: #a33877;\n}\n.apd[data-scheme='dark'] [data-verb] {\n  color: color-mix(in srgb, var(--verb) 46%, var(--ink));\n}\n@container (max-width:620px) {\n  .apd .method-picker {\n    width: 93px;\n  }\n  .apd .method-picker button.pick {\n    padding: 0 8px;\n    gap: 3px;\n  }\n  .apd .body-picker button.pick {\n    min-width: 100px;\n  }\n}\n.apd .prefs {\n  max-width: 740px;\n  margin: auto;\n  padding: clamp(16px, 4cqw, 42px);\n}\n.apd .prefs h1 {\n  font-size: 19px;\n  font-weight: 600;\n  margin: 18px 0 8px;\n}\n.apd .prefs p {\n  color: var(--dim);\n  margin: 6px 0 20px;\n}\n.apd .setting {\n  padding: 12px 16px;\n  display: flex;\n  align-items: center;\n  gap: 20px;\n}\n.apd .setting + .setting {\n  border-top: 1px solid var(--line);\n}\n.apd .prefs .danger {\n  color: var(--dsw-alias-state-error-primary);\n  background: color-mix(in srgb, currentColor 7%, transparent);\n}\n.apd .prefs .danger:hover:not(:disabled) {\n  color: var(--dsw-alias-state-error-primary);\n  background: color-mix(in srgb, currentColor 14%, transparent);\n}\n.apd .prefs-confirm {\n  margin: auto;\n  width: min(380px, calc(100vw - 32px));\n  padding: 22px 24px 20px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 14px;\n  color: var(--ink);\n  background: var(--paper);\n  font: inherit;\n  box-shadow:\n    0 12px 42px rgb(0 0 0 / 14%),\n    0 2px 6px rgb(0 0 0 / 5%);\n}\n.apd .prefs-confirm::backdrop {\n  background: rgb(15 18 25 / 24%);\n}\n.apd .prefs-confirm > strong {\n  font-size: 16px;\n  font-weight: 600;\n}\n.apd .prefs-confirm p {\n  margin: 8px 0 22px;\n  font-size: 13px;\n  line-height: 1.7;\n}\n.apd .prefs-confirm > div {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n}\n.apd .prefs-confirm button {\n  min-width: 68px;\n  padding: 7px 14px;\n  border-radius: 8px;\n  font-size: 13px;\n  font-weight: 500;\n}\n.apd .prefs-confirm button:first-child {\n  color: var(--ink);\n  background: var(--chosen);\n}\n.apd .prefs-confirm button:first-child:hover {\n  background: color-mix(in srgb, var(--ink) 11%, var(--paper));\n}\n.apd .prefs-confirm button.confirm-action {\n  color: var(--dsw-alias-bg-base);\n  background: var(--blue);\n}\n.apd .prefs-confirm button.confirm-action:hover:not(:disabled) {\n  color: var(--dsw-alias-bg-base);\n  background: color-mix(in srgb, var(--blue) 88%, var(--ink));\n}\n.apd .timeout-field {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  color: var(--dim);\n}\n.apd .timeout-field input {\n  width: 82px;\n  border-radius: 8px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  padding: 6px 8px;\n  background: var(--soft);\n  color: var(--ink);\n  text-align: center;\n}\n.apd .timeout-field input:focus {\n  outline: none;\n  border-color: var(--focus);\n  box-shadow: 0 0 0 3px var(--halo);\n}\n.apd .timeout-field input[aria-invalid='true'] {\n  border-color: var(--dsw-alias-state-error-primary);\n}\n.apd .setting div {\n  flex: 1;\n}\n.apd .prefs .setting-title {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n}\n.apd .prefs .setting-title > strong {\n  font-weight: 400;\n}\n.apd .prefs button.switch {\n  width: 42px;\n  height: 24px;\n  display: flex;\n  align-items: center;\n  border-radius: 9px;\n  padding: 3px;\n  --track: color-mix(in srgb, var(--ink) 16%, var(--dsw-alias-bg-base));\n  background: var(--track);\n  box-shadow: inset 0 0 0 1px var(--line);\n}\n.apd[data-scheme='dark'] .prefs button.switch[aria-checked='false'] {\n  --track: color-mix(in srgb, var(--ink) 23%, var(--dsw-alias-bg-base));\n}\n.apd .prefs button.switch[aria-checked='true'] {\n  --track: color-mix(in srgb, var(--blue) 78%, var(--dsw-alias-bg-base));\n  box-shadow: none;\n}\n.apd[data-scheme='dark'] .prefs button.switch[aria-checked='true'] {\n  --track: color-mix(in srgb, var(--blue) 85%, var(--ink));\n}\n.apd .prefs button.switch:hover:not(:disabled) {\n  box-shadow: 0 0 0 4px color-mix(in srgb, var(--track) 18%, transparent);\n}\n.apd .prefs button.switch:focus-visible {\n  outline-offset: 3px;\n}\n.apd .switch-thumb {\n  display: grid;\n  place-items: center;\n  width: 18px;\n  height: 18px;\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-base);\n  color: var(--blue);\n  box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 18%, transparent);\n  transition: transform var(--ease);\n}\n.apd[data-scheme='dark'] .switch-thumb {\n  background: var(--ink);\n  color: var(--dsw-alias-bg-base);\n  box-shadow: none;\n}\n.apd .switch-thumb svg {\n  opacity: 0;\n  transition: opacity var(--ease);\n}\n.apd .switch[aria-checked='true'] .switch-thumb {\n  transform: translateX(18px);\n}\n.apd .switch[aria-checked='true'] .switch-thumb svg {\n  opacity: 1;\n}\n@media (forced-colors: active) {\n  .apd .prefs button.switch {\n    outline: 1px solid ButtonText;\n  }\n  .apd .prefs .switch .switch-thumb {\n    forced-color-adjust: none;\n    background: ButtonText;\n    color: ButtonFace;\n  }\n}\n.apd .prefs footer {\n  margin: 14px 2px;\n  min-height: 24px;\n}\n.apd .version {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  color: var(--dim);\n  font-size: 12px;\n  white-space: nowrap;\n}\n.apd .version small {\n  font: 11px var(--mono);\n  padding: 2px 6px;\n  border-radius: 6px;\n  background: var(--soft);\n}\n@media (forced-colors: active) {\n  .apd :is(input, select, textarea):focus {\n    outline: 2px solid Highlight !important;\n    outline-offset: -3px;\n  }\n}\n";
 
 // src/client/Settings.js
 function Settings({
@@ -1018,7 +1021,7 @@ function Settings({
           button("dismissAction", () => dialog.current.close()),
           button(action2 === "clearLocal" ? "clearAction" : "reset", applyAction, {
             disabled: busy || working,
-            className: "danger"
+            className: action2 === "clearLocal" ? "danger" : "confirm-action"
           })
         )
       ),
@@ -1039,7 +1042,7 @@ function Settings({
           { className: "version" },
           (0, import_react4.createElement)(Icon, { size: 15, stroke: "currentColor" }),
           t("title"),
-          (0, import_react4.createElement)("small", null, "v1.1.0")
+          (0, import_react4.createElement)("small", null, "v1.2.0")
         )
       )
     )
@@ -1051,7 +1054,7 @@ var import_react6 = require("react");
 
 // src/client/RequestTable.js
 var import_react5 = require("react");
-function RequestTable({ t, name, f, change, busy, store, masked, button }) {
+function RequestTable({ t, name, f, change, busy, store, masked, button, visible, setEditingKey }) {
   const rows = f[name];
   const update = (next) => change(name === "query" ? { query: next, url: withParams(f.url, next) } : { headers: next });
   const editable = (r) => name === "query" || !isManaged(r[0]);
@@ -1069,6 +1072,7 @@ function RequestTable({ t, name, f, change, busy, store, masked, button }) {
   });
   const trs = rows.map((pair, i) => {
     const managed = name === "headers" && isManaged(pair[0]);
+    if (managed && !visible[i]) return null;
     function field(j) {
       const label = t(j ? "value" : "key");
       return (0, import_react5.createElement)(
@@ -1083,14 +1087,15 @@ function RequestTable({ t, name, f, change, busy, store, masked, button }) {
           readOnly: managed && j === 1,
           placeholder: label,
           "aria-label": label + " " + (i + 1),
+          onFocus: name === "headers" && j === 0 ? () => setEditingKey(i) : void 0,
+          onBlur: name === "headers" && j === 0 ? () => setEditingKey(null) : void 0,
           onChange: (e) => {
             const next = rows.slice();
             next[i] = copyPair(pair, pair.slice());
             next[i][j] = e.target.value;
             update(next);
           }
-        }),
-        managed && j === 1 && (0, import_react5.createElement)("small", null, t("managed"))
+        })
       );
     }
     const box = check(
@@ -1101,7 +1106,11 @@ function RequestTable({ t, name, f, change, busy, store, masked, button }) {
     );
     return (0, import_react5.createElement)(
       "tr",
-      { key: i, className: managed ? "managed" : enabled(pair) ? "" : "off" },
+      {
+        key: i,
+        title: managed ? t("managed") : void 0,
+        className: managed ? "managed" : enabled(pair) ? "" : "off"
+      },
       (0, import_react5.createElement)("td", null, box),
       field(0),
       field(1),
@@ -1148,6 +1157,20 @@ function RequestTable({ t, name, f, change, busy, store, masked, button }) {
   );
 }
 
+// src/client/navigation.js
+function fieldRows(model, rows, current) {
+  const fields = rows.map(({ i }) => i).filter((i) => !/^\s*[}\]]/.test(model.lines[i]));
+  return {
+    active: fields.includes(current) ? current : fields[0],
+    next(i, delta) {
+      return fields[fields.indexOf(i) + delta] ?? i;
+    }
+  };
+}
+function headerVisibility(rows, expanded, editing) {
+  return rows.map(([key], i) => expanded || i === editing || !isManaged(key));
+}
+
 // src/client/RequestPanel.js
 function RequestPanel({
   t,
@@ -1173,6 +1196,15 @@ function RequestPanel({
   copy
 }) {
   const area = (0, import_react6.useRef)(null);
+  const [showManaged, setShowManaged] = (0, import_react6.useState)(false);
+  const [editingKey, setEditingKey] = (0, import_react6.useState)(null);
+  const editableHeaders = f.headers.filter(([key]) => !isManaged(key));
+  const visible = headerVisibility(f.headers, showManaged, editingKey);
+  const managedCount = showManaged ? f.headers.length - editableHeaders.length : visible.filter((v) => !v).length;
+  (0, import_react6.useLayoutEffect)(() => {
+    if (!managedCount || tab !== "requestHeaders") setShowManaged(false);
+    if (tab !== "requestHeaders") setEditingKey(null);
+  }, [managedCount, tab]);
   (0, import_react6.useLayoutEffect)(() => {
     const el = area.current;
     if (!el || !cursor) return;
@@ -1222,6 +1254,8 @@ function RequestPanel({
   }) : (0, import_react6.createElement)(RequestTable, {
     t,
     name: tab === "params" ? "query" : "headers",
+    visible,
+    setEditingKey,
     f,
     change,
     busy,
@@ -1251,8 +1285,8 @@ function RequestPanel({
       "nav",
       { "aria-label": t("request") },
       ...tabs.map((k) => {
-        const list = k === "params" ? f.query : k === "requestHeaders" ? f.headers : [];
-        const used = list.filter((r) => enabled(r) && (k === "params" || !isManaged(r[0]))).length;
+        const list = k === "params" ? f.query : k === "requestHeaders" ? editableHeaders : [];
+        const used = list.filter(enabled).length;
         const count = used === list.length ? used : used + "/" + list.length;
         return button(
           k,
@@ -1265,6 +1299,31 @@ function RequestPanel({
         );
       }),
       space,
+      tab === "requestHeaders" && managedCount > 0 && (0, import_react6.createElement)(
+        "button",
+        {
+          type: "button",
+          className: "managed-toggle",
+          "aria-expanded": showManaged,
+          onClick: () => setShowManaged(!showManaged),
+          title: t("managed")
+        },
+        (0, import_react6.createElement)(
+          "svg",
+          {
+            width: 14,
+            height: 14,
+            viewBox: "0 0 24 24",
+            fill: "none",
+            stroke: "currentColor",
+            strokeWidth: 1.7,
+            "aria-hidden": true
+          },
+          (0, import_react6.createElement)("path", { d: "M2 12Q12 -3 22 12Q12 27 2 12Z" }),
+          (0, import_react6.createElement)("circle", { cx: 12, cy: 12, r: 3 })
+        ),
+        showManaged ? t("hideManaged") : t("hiddenManaged").replace("%s", String(managedCount))
+      ),
       privateCurl && (tab === "curl" && prefs.maskCurl || tab === "requestHeaders" && prefs.mask) && button(reveal ? "conceal" : "reveal", () => setReveal(!reveal)),
       tab === "curl" && button("copy", () => copy(text, "copiedCurl"), { disabled: !text }),
       tab === "requestHeaders" && button("copy", () => copy(headerCopy, "copiedHeaders"), {
@@ -1279,407 +1338,15 @@ function RequestPanel({
 }
 
 // src/client/ResponsePanel.js
-var import_react8 = require("react");
+var import_react9 = require("react");
 
 // src/client/JsonView.js
-var import_react7 = require("react");
-function highlight(line, ranges = []) {
-  let at = 0, r = 0;
-  return jsonTokens(line).map(([kind, v], i) => {
-    const start = at, end = at += v.length, parts = [];
-    let from = start;
-    while (r < ranges.length && ranges[r].start < end) {
-      const hit = ranges[r], left = Math.max(start, hit.start), right = Math.min(end, hit.end);
-      if (from < left) parts.push(line.slice(from, left));
-      parts.push(
-        (0, import_react7.createElement)("mark", { key: left, className: hit.current ? "current" : "" }, line.slice(left, right))
-      );
-      from = right;
-      if (hit.end > end) break;
-      r++;
-    }
-    if (from < end) parts.push(line.slice(from, end));
-    return kind ? (0, import_react7.createElement)("span", { className: "tok-" + kind, key: i }, parts) : parts;
-  });
-}
-function JsonView({ pretty, t, wrap, toolbar, ui }) {
-  const model = (0, import_react7.useMemo)(() => indexJson(pretty), [pretty]);
-  const initial = (0, import_react7.useRef)(ui?.json).current;
-  const [closed, setClosed] = (0, import_react7.useState)(() => initial?.closed ?? /* @__PURE__ */ new Set()), [limit, setLimit] = (0, import_react7.useState)(initial?.limit ?? 600);
-  const [searching, setSearching] = (0, import_react7.useState)(initial?.searching ?? false), [term, setTerm] = (0, import_react7.useState)(initial?.term ?? ""), [index, setIndex] = (0, import_react7.useState)(initial?.index ?? 0);
-  const [earlier, setEarlier] = (0, import_react7.useState)(initial?.earlier ?? 0), [extra, setExtra] = (0, import_react7.useState)(initial?.extra ?? 0);
-  const tree = (0, import_react7.useRef)(), input = (0, import_react7.useRef)(), findButton = (0, import_react7.useRef)();
-  const debounce = (0, import_react7.useRef)(), composing = (0, import_react7.useRef)(false), focusSearch = (0, import_react7.useRef)(false);
-  (0, import_react7.useLayoutEffect)(() => {
-    if (ui) ui.json = { closed, limit, searching, term, index, earlier, extra };
-  }, [ui, closed, limit, searching, term, index, earlier, extra]);
-  (0, import_react7.useLayoutEffect)(() => {
-    const box = tree.current;
-    if (!ui) return;
-    if (initial) {
-      box.scrollTop = initial.top ?? 0;
-      box.scrollLeft = initial.left ?? 0;
-    }
-    return () => {
-      const saved = ui.json;
-      if (!saved) return;
-      saved.top = box.scrollTop;
-      saved.left = box.scrollLeft;
-      const typed = input.current?.value;
-      if (saved.searching && typed !== void 0 && typed !== saved.term) {
-        Object.assign(saved, { term: typed, index: 0, earlier: 0, extra: 0, locate: true });
-      }
-    };
-  }, [ui, initial]);
-  (0, import_react7.useEffect)(() => () => clearTimeout(debounce.current), []);
-  function openSearch() {
-    focusSearch.current = !input.current;
-    setSearching(true);
-    input.current?.focus();
-    input.current?.select();
-  }
-  (0, import_react7.useLayoutEffect)(() => {
-    if (searching && focusSearch.current) input.current?.focus();
-    focusSearch.current = false;
-  }, [searching]);
-  function commit(value) {
-    clearTimeout(debounce.current);
-    setTerm(value);
-    setIndex(0);
-    setEarlier(0);
-    setExtra(0);
-  }
-  function schedule(value) {
-    clearTimeout(debounce.current);
-    if (composing.current) return;
-    if (!value) return commit("");
-    debounce.current = setTimeout(() => commit(value), 260);
-  }
-  const search = (0, import_react7.useMemo)(() => findJson(model, term), [model, term]);
-  const total = search?.total || 0, line = findLine(search, index);
-  const first = Math.max(0, findWindow(line, model.lines.length) - earlier);
-  const { rows, more } = visibleRows(
-    model,
-    search ? /* @__PURE__ */ new Set() : closed,
-    search ? 600 + extra + earlier : limit,
-    first
-  );
-  function dismiss() {
-    composing.current = false;
-    commit("");
-    setSearching(false);
-    findButton.current?.focus({ preventScroll: true });
-  }
-  function step(delta) {
-    const query = input.current.value;
-    clearTimeout(debounce.current);
-    if (query !== term) return commit(query);
-    setIndex((prev) => findStep(prev, delta, total));
-    setEarlier(0);
-    setExtra(0);
-  }
-  (0, import_react7.useEffect)(() => {
-    const panel = tree.current.closest(".apd");
-    function keydown(e) {
-      if (e.isComposing || e.defaultPrevented || tree.current?.closest("[inert]")) return;
-      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "f") {
-        e.preventDefault();
-        e.stopPropagation();
-        openSearch();
-      } else if (e.key === "Escape" && input.current) {
-        e.preventDefault();
-        e.stopPropagation();
-        dismiss();
-      }
-    }
-    panel?.addEventListener("keydown", keydown, true);
-    return () => panel?.removeEventListener("keydown", keydown, true);
-  }, []);
-  const restored = (0, import_react7.useRef)(!!initial && !initial.locate);
-  (0, import_react7.useEffect)(() => {
-    if (restored.current) {
-      restored.current = false;
-      return;
-    }
-    if (line < 0) return;
-    const box = tree.current, mark = box.querySelector("mark.current");
-    if (!mark) return;
-    const rect = mark.getBoundingClientRect(), pane = box.getBoundingClientRect();
-    box.scrollTop += rect.top - pane.top - (box.clientHeight - rect.height) / 2;
-    if (!wrap) box.scrollLeft += rect.left - pane.left - box.clientWidth / 2;
-  }, [line, index, search, wrap, earlier]);
-  function toggle(i) {
-    const next = new Set(closed);
-    if (next.has(i)) next.delete(i);
-    else next.add(i);
-    setClosed(next);
-  }
-  let remaining = 2048;
-  const render = ({ i, folded, end }) => {
-    const ranges = findRanges(model.lines[i], search, i, index, i === line ? 256 : remaining);
-    if (i !== line) remaining -= ranges.length;
-    const title = t(folded ? "open" : "fold") + " · " + (i + 1);
-    return (0, import_react7.createElement)(
-      "div",
-      { className: "jrow", key: i },
-      (0, import_react7.createElement)("span", { "aria-hidden": true, className: "ln" }, i + 1),
-      end !== void 0 ? (0, import_react7.createElement)(
-        "button",
-        {
-          type: "button",
-          className: "arrow",
-          disabled: !!search,
-          "aria-label": title,
-          title,
-          "aria-expanded": !folded,
-          onClick: () => toggle(i)
-        },
-        folded ? "▸" : "▾"
-      ) : (0, import_react7.createElement)("span"),
-      (0, import_react7.createElement)(
-        "span",
-        { className: "code" },
-        highlight(model.lines[i], ranges),
-        folded && (0, import_react7.createElement)(
-          "button",
-          { type: "button", className: "ellipsis", title, onClick: () => toggle(i) },
-          "… " + (end - i - 1) + " L"
-        ),
-        folded && model.lines[end].trim()
-      )
-    );
-  };
-  return [
-    toolbar(
-      action(t, "findJson", () => searching ? dismiss() : openSearch(), {
-        ref: findButton,
-        "aria-pressed": searching,
-        title: "⌘ / Ctrl + F"
-      }),
-      action(
-        t,
-        "foldAll",
-        () => setClosed(new Set([...model.ends.keys()].filter((i) => i !== 0 || model.ends.size === 1))),
-        { disabled: !!search }
-      ),
-      action(t, "openAll", () => setClosed(/* @__PURE__ */ new Set()), { disabled: !!search })
-    ),
-    (0, import_react7.createElement)(
-      "div",
-      { key: "viewport", className: "json-viewport" },
-      searching && (0, import_react7.createElement)(
-        "div",
-        { key: "find", className: "json-find", role: "search" },
-        (0, import_react7.createElement)("input", {
-          ref: input,
-          defaultValue: term,
-          autoComplete: "off",
-          spellCheck: false,
-          "aria-label": t("findJson"),
-          placeholder: t("findJson"),
-          onChange: (e) => schedule(e.target.value),
-          onCompositionStart: () => {
-            composing.current = true;
-            clearTimeout(debounce.current);
-          },
-          onCompositionEnd: (e) => {
-            composing.current = false;
-            schedule(e.currentTarget.value);
-          },
-          onKeyDown: (e) => {
-            if (e.key === "Enter") {
-              e.stopPropagation();
-              if (!e.nativeEvent.isComposing) {
-                e.preventDefault();
-                step(e.shiftKey ? -1 : 1);
-              }
-            }
-          }
-        }),
-        (0, import_react7.createElement)(
-          "small",
-          { role: "status" },
-          total ? `${index + 1} / ${total}` : term ? t("findNone") : "0 / 0"
-        ),
-        action(t, "findPrev", () => step(-1), { disabled: !total, title: "Shift + Enter" }),
-        action(t, "findNext", () => step(1), { disabled: !total, title: "Enter" }),
-        action(t, "findClose", dismiss, { title: "Esc" })
-      ),
-      (0, import_react7.createElement)(
-        "div",
-        { key: "tree", ref: tree, className: "scroll tree" + (wrap ? "" : " nowrap"), tabIndex: 0 },
-        first > 0 && (0, import_react7.createElement)(
-          "button",
-          {
-            type: "button",
-            className: "add",
-            onClick: () => setEarlier(earlier + Math.min(first, 600))
-          },
-          t("findEarlier")
-        ),
-        (0, import_react7.createElement)("div", { className: "listing" }, rows.map(render)),
-        more && (0, import_react7.createElement)(
-          "button",
-          {
-            type: "button",
-            className: "add",
-            onClick: () => search ? setExtra(extra + 600) : setLimit(limit + 600)
-          },
-          t("more")
-        )
-      )
-    )
-  ];
-}
-
-// src/client/ResponsePanel.js
-function ResponsePanel({
-  t,
-  result,
-  previousResponse,
-  error,
-  busy,
-  full,
-  maximize,
-  button,
-  space,
-  pretty,
-  active,
-  warn,
-  setView,
-  wrap,
-  setWrap,
-  toast,
-  download,
-  content,
-  spec,
-  copy,
-  feedback,
-  ui
-}) {
-  const textView = (0, import_react8.useRef)(null);
-  function recordScroll(box) {
-    if (!ui) return;
-    const positions = ui.responseScroll ??= {};
-    positions[active] = { top: box.scrollTop, left: box.scrollLeft };
-  }
-  (0, import_react8.useLayoutEffect)(() => {
-    const box = textView.current;
-    if (!ui || !box) return;
-    const positions = ui.responseScroll ??= {};
-    box.scrollTop = positions[active]?.top ?? 0;
-    box.scrollLeft = positions[active]?.left ?? 0;
-    return () => {
-      if (box.isConnected) recordScroll(box);
-    };
-  }, [active, result, ui]);
-  const suffix = result?.truncated ? "+" : "";
-  const showStats = result && !busy;
-  const info = (0, import_react8.createElement)(
-    "div",
-    { className: "line" },
-    (0, import_react8.createElement)("strong", null, t("response")),
-    result && !busy && (error || previousResponse) && (0, import_react8.createElement)(
-      "small",
-      {
-        className: "previous-note warn",
-        role: "status",
-        title: error ? error + " " + t("keptResponse") : t("keptResponse")
-      },
-      t(error ? "keptResponse" : "previousResponse"),
-      " ",
-      error
-    ),
-    space,
-    showStats && (0, import_react8.createElement)(
-      "b",
-      { className: "pill " + (result.status >= 400 ? "bad" : result.status >= 300 ? "warn" : "good") },
-      `${result.status} ${result.reason}`
-    ),
-    showStats && (0, import_react8.createElement)("small", null, `${result.ms} ms`),
-    showStats && (0, import_react8.createElement)(
-      "small",
-      { title: `${result.bytes.toLocaleString()} B${suffix}` },
-      byteSize(result.bytes) + suffix
-    ),
-    button(full ? "restore" : "grow", () => maximize(!full))
-  );
-  const toolbar = (...extra) => (0, import_react8.createElement)(
-    "nav",
-    { key: "toolbar" },
-    ...(pretty ? ["pretty", "raw", "headers"] : ["raw", "headers"]).map(
-      (k) => button(
-        k,
-        () => {
-          warn("");
-          setView(k);
-        },
-        { "aria-pressed": active === k }
-      )
-    ),
-    space,
-    ...extra,
-    button("wrap", () => setWrap(!wrap), { "aria-pressed": wrap }),
-    button(toast?.key === "started" ? "started" : "download", download, {
-      disabled: !content || !!spec.blocked,
-      "aria-label": t(spec.blocked || (!content ? "none" : spec.label))
-    }),
-    button(
-      "copy",
-      () => copy(
-        content,
-        active === "pretty" ? "copiedPretty" : active === "headers" ? "copiedResponseHeaders" : result.truncated ? "copiedPartial" : "copiedRaw"
-      ),
-      { disabled: !content }
-    )
-  );
-  const body = result ? (0, import_react8.createElement)(
-    "div",
-    { className: "response-content", inert: busy ? true : void 0 },
-    active === "pretty" ? (0, import_react8.createElement)(JsonView, { pretty, t, wrap, toolbar, ui }) : toolbar(),
-    result.truncated && active === "raw" && (0, import_react8.createElement)("div", { className: "alert warn" }, t("truncated")),
-    active !== "pretty" && (0, import_react8.createElement)(
-      "pre",
-      {
-        key: active,
-        ref: textView,
-        onScroll: (event) => recordScroll(event.currentTarget),
-        tabIndex: 0,
-        style: { whiteSpace: wrap ? "pre-wrap" : "pre" }
-      },
-      content || t("none")
-    )
-  ) : (0, import_react8.createElement)(
-    "div",
-    { className: "response-content" },
-    (0, import_react8.createElement)(
-      "div",
-      { className: "empty", role: "status" },
-      error ? (0, import_react8.createElement)("span", { className: "bad" }, error) : (0, import_react8.createElement)("div", null, (0, import_react8.createElement)("b", null, "{ }"), t(busy ? "busy" : "empty"))
-    )
-  );
-  return (0, import_react8.createElement)(
-    "section",
-    { className: "response-panel", "aria-busy": busy },
-    info,
-    (0, import_react8.createElement)(
-      "div",
-      { className: "response-stage" },
-      body,
-      busy && (0, import_react8.createElement)(
-        "div",
-        { className: "response-mask" },
-        (0, import_react8.createElement)("div", { className: "response-progress", role: "progressbar", "aria-label": t("busy") })
-      )
-    ),
-    feedback
-  );
-}
+var import_react8 = require("react");
 
 // src/client/RequestTabs.js
-var import_react9 = require("react");
+var import_react7 = require("react");
 function symbol(path, size = 16) {
-  return (0, import_react9.createElement)(
+  return (0, import_react7.createElement)(
     "svg",
     {
       width: size,
@@ -1692,17 +1359,17 @@ function symbol(path, size = 16) {
       strokeLinejoin: "round",
       "aria-hidden": true
     },
-    (0, import_react9.createElement)("path", { d: path })
+    (0, import_react7.createElement)("path", { d: path })
   );
 }
 function Rename({ t, tab, done }) {
-  const completed = (0, import_react9.useRef)(false);
+  const completed = (0, import_react7.useRef)(false);
   function finish(value) {
     if (completed.current) return;
     completed.current = true;
     done(value?.trim());
   }
-  return (0, import_react9.createElement)("input", {
+  return (0, import_react7.createElement)("input", {
     autoFocus: true,
     defaultValue: tab.title,
     maxLength: 80,
@@ -1722,9 +1389,9 @@ function Rename({ t, tab, done }) {
     }
   });
 }
-function Menu({ anchor, children, label, dismiss }) {
-  const ref = (0, import_react9.useRef)(null);
-  (0, import_react9.useLayoutEffect)(() => {
+function Menu({ anchor, children, label, dismiss, dismissOnScroll = true }) {
+  const ref = (0, import_react7.useRef)(null);
+  (0, import_react7.useLayoutEffect)(() => {
     const el = ref.current, win = el.ownerDocument.defaultView;
     function hide() {
       dismiss(false);
@@ -1733,6 +1400,9 @@ function Menu({ anchor, children, label, dismiss }) {
       if (!el.matches(":popover-open")) hide();
     }
     function scroll(e) {
+      if (!el.contains(e.target)) hide();
+    }
+    function pointerDown(e) {
       if (!el.contains(e.target)) hide();
     }
     el.showPopover();
@@ -1744,15 +1414,17 @@ function Menu({ anchor, children, label, dismiss }) {
     first?.focus({ preventScroll: true });
     if (first) el.scrollTop = Math.max(0, first.offsetTop - el.clientHeight / 2);
     el.addEventListener("toggle", sync);
+    win.addEventListener("pointerdown", pointerDown, true);
     win.addEventListener("resize", hide);
-    win.addEventListener("scroll", scroll, true);
+    if (dismissOnScroll) win.addEventListener("scroll", scroll, true);
     return () => {
       win.removeEventListener("resize", hide);
+      win.removeEventListener("pointerdown", pointerDown, true);
       win.removeEventListener("scroll", scroll, true);
       el.removeEventListener("toggle", sync);
       if (el.matches(":popover-open")) el.hidePopover();
     };
-  }, [anchor]);
+  }, [anchor, dismissOnScroll]);
   function keys(e) {
     e.stopPropagation();
     const items = [...ref.current.querySelectorAll("button:enabled")];
@@ -1767,28 +1439,28 @@ function Menu({ anchor, children, label, dismiss }) {
     e.preventDefault();
     items[(index + items.length) % items.length]?.focus();
   }
-  return (0, import_react9.createElement)(
+  return (0, import_react7.createElement)(
     "div",
-    { ref, popover: "auto", className: "rt-menu", role: "menu", "aria-label": label, onKeyDown: keys },
+    { ref, popover: "manual", className: "rt-menu", role: "menu", "aria-label": label, onKeyDown: keys },
     children
   );
 }
 function RequestTabs({ t, tabs, active, onAction }) {
-  const rail = (0, import_react9.useRef)(null), drag = (0, import_react9.useRef)(null), lastMenu = (0, import_react9.useRef)(null);
-  const [menu, setMenu] = (0, import_react9.useState)(null), [editing, setEditing] = (0, import_react9.useState)(null), [drop, setDrop] = (0, import_react9.useState)(null);
+  const rail = (0, import_react7.useRef)(null), drag = (0, import_react7.useRef)(null), lastMenu = (0, import_react7.useRef)(null);
+  const [menu, setMenu] = (0, import_react7.useState)(null), [editing, setEditing] = (0, import_react7.useState)(null), [drop, setDrop] = (0, import_react7.useState)(null);
   const full = tabs.length >= 10;
   const order = JSON.stringify(tabs.map((tab) => tab.id));
   function tabButton(id2) {
     return [...rail.current.querySelectorAll("[role=tab]")].find((el) => el.dataset.id === String(id2));
   }
-  (0, import_react9.useLayoutEffect)(() => {
+  (0, import_react7.useLayoutEffect)(() => {
     const el = tabButton(active)?.parentElement;
     if (!el) return;
     const area = rail.current.getBoundingClientRect(), rect = el.getBoundingClientRect();
     if (rect.left < area.left) rail.current.scrollLeft += rect.left - area.left;
     else if (rect.right > area.right) rail.current.scrollLeft += rect.right - area.right;
   }, [active, order, editing]);
-  (0, import_react9.useEffect)(() => {
+  (0, import_react7.useEffect)(() => {
     const el = rail.current;
     function wheel(e) {
       if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
@@ -1844,7 +1516,7 @@ function RequestTabs({ t, tabs, active, onAction }) {
   function status(tab) {
     if (tab.busy) return null;
     const key = tab.unread === "error" ? "rtError" : tab.unread === "ok" ? "rtSuccess" : null;
-    return key ? (0, import_react9.createElement)("span", { className: `rt-status ${key}`, role: "img", "aria-label": t(key), title: t(key) }) : null;
+    return key ? (0, import_react7.createElement)("span", { className: `rt-status ${key}`, role: "img", "aria-label": t(key), title: t(key) }) : null;
   }
   function endDrag() {
     drag.current = null;
@@ -1853,7 +1525,7 @@ function RequestTabs({ t, tabs, active, onAction }) {
   function renderTab(tab, i) {
     const { id: id2, title, method } = tab, current = id2 === active;
     const close = t("rtClose") + " · " + title;
-    return (0, import_react9.createElement)(
+    return (0, import_react7.createElement)(
       "div",
       {
         key: id2,
@@ -1883,14 +1555,14 @@ function RequestTabs({ t, tabs, active, onAction }) {
         },
         onDragEnd: endDrag
       },
-      editing === id2 ? (0, import_react9.createElement)(Rename, {
+      editing === id2 ? (0, import_react7.createElement)(Rename, {
         t,
         tab,
         done: (value) => {
           setEditing(null);
           if (value !== void 0 && value !== title) onAction("rename", id2, value);
         }
-      }) : (0, import_react9.createElement)(
+      }) : (0, import_react7.createElement)(
         "button",
         {
           type: "button",
@@ -1906,11 +1578,11 @@ function RequestTabs({ t, tabs, active, onAction }) {
           onContextMenu: (e) => openMenu(e, id2, true),
           onKeyDown: (e) => keydown(e, tab, i)
         },
-        (0, import_react9.createElement)("span", { "data-verb": method }, method),
-        (0, import_react9.createElement)("span", { className: "rt-name" }, title),
+        (0, import_react7.createElement)("span", { "data-verb": method }, method),
+        (0, import_react7.createElement)("span", { className: "rt-name" }, title),
         status(tab)
       ),
-      (0, import_react9.createElement)(
+      (0, import_react7.createElement)(
         "button",
         {
           type: "button",
@@ -1936,7 +1608,7 @@ function RequestTabs({ t, tabs, active, onAction }) {
       ["right", "rtRight", i === tabs.length - 1]
     ];
     return actions.map(
-      ([action2, label, disabled]) => (0, import_react9.createElement)(
+      ([action2, label, disabled]) => (0, import_react7.createElement)(
         "button",
         {
           type: "button",
@@ -1954,7 +1626,7 @@ function RequestTabs({ t, tabs, active, onAction }) {
   }
   function allTabs() {
     return tabs.map(
-      (tab) => (0, import_react9.createElement)(
+      (tab) => (0, import_react7.createElement)(
         "button",
         {
           key: tab.id,
@@ -1965,15 +1637,15 @@ function RequestTabs({ t, tabs, active, onAction }) {
           title: tab.title,
           onClick: () => act("select", tab.id)
         },
-        (0, import_react9.createElement)("span", { "data-verb": tab.method }, tab.method),
-        (0, import_react9.createElement)("span", { className: "rt-name" }, tab.title),
+        (0, import_react7.createElement)("span", { "data-verb": tab.method }, tab.method),
+        (0, import_react7.createElement)("span", { className: "rt-name" }, tab.title),
         status(tab),
         tab.id === active && symbol("M5 12l4 4L19 6")
       )
     );
   }
   function menuButton(id2, label, icon) {
-    return (0, import_react9.createElement)(
+    return (0, import_react7.createElement)(
       "button",
       {
         type: "button",
@@ -1990,15 +1662,15 @@ function RequestTabs({ t, tabs, active, onAction }) {
       icon
     );
   }
-  return (0, import_react9.createElement)(
+  return (0, import_react7.createElement)(
     "div",
     { className: "request-tabs" },
-    (0, import_react9.createElement)(
+    (0, import_react7.createElement)(
       "div",
       { className: "rt-rail", ref: rail, role: "tablist", "aria-label": t("rtTabs") },
       tabs.map(renderTab)
     ),
-    (0, import_react9.createElement)(
+    (0, import_react7.createElement)(
       "button",
       {
         type: "button",
@@ -2011,11 +1683,553 @@ function RequestTabs({ t, tabs, active, onAction }) {
       symbol(glyphs.addRow)
     ),
     menuButton(null, "rtList", symbol("M5 9l7 7 7-7")),
-    menu && (0, import_react9.createElement)(
+    menu && (0, import_react7.createElement)(
       Menu,
       { anchor: menu, dismiss, label: t(menu.id === null ? "rtList" : "rtActions") },
       menu.id === null ? allTabs() : tools(menu.id)
     )
+  );
+}
+
+// src/client/inspector.js
+var member = /^("(?:[^"\\]|\\.)*"): /;
+function inspectRow({ lines, ends }, i) {
+  const line = lines[i].trimStart();
+  if (/^[}\]]/.test(line)) return null;
+  const key = member.exec(line)?.[1];
+  return { key, offset: key ? key.length + 2 : 0, end: ends.get(i) ?? i };
+}
+function segment(key) {
+  if (/^[a-zA-Z_][a-zA-Z_0-9]*$/.test(key)) return "." + key;
+  const escaped = JSON.stringify(key).slice(1, -1).replace(/\\"/g, '"').replaceAll("'", "\\'");
+  return `['${escaped}']`;
+}
+function pathFor(model, target) {
+  let path = "$", i = 0;
+  while (i < target) {
+    const array = model.lines[i].endsWith("[");
+    let index = 0;
+    i++;
+    while ((model.ends.get(i) ?? i) < target) {
+      i = (model.ends.get(i) ?? i) + 1;
+      index++;
+    }
+    path += array ? `[${index}]` : segment(JSON.parse(inspectRow(model, i).key));
+  }
+  return path;
+}
+function copyText(model, i, kind = "value") {
+  const node = inspectRow(model, i);
+  if (!node) return null;
+  if (kind === "path") return pathFor(model, i);
+  if (kind === "key") return node.key ? JSON.parse(node.key) : null;
+  if (kind === "pair" && !node.key) return null;
+  const first = model.lines[i], indent = first.length - first.trimStart().length;
+  let text = first.slice(indent + (kind === "pair" ? 0 : node.offset));
+  for (let j = i + 1; j <= node.end; j++) text += "\n" + model.lines[j].slice(indent);
+  if (text.endsWith(",")) text = text.slice(0, -1);
+  return kind === "value" && text.startsWith('"') ? JSON.parse(text) : text;
+}
+
+// src/client/JsonView.js
+function RowCopy({ model, i, copy, t, openMenu, active, navigate }) {
+  const [done, setDone] = (0, import_react8.useState)(false);
+  const timer = (0, import_react8.useRef)(null);
+  (0, import_react8.useEffect)(() => () => clearTimeout(timer.current), []);
+  const label = t(done ? "copiedValue" : "inspectValue");
+  return (0, import_react8.createElement)(
+    "button",
+    {
+      className: "node-copy" + (done ? " copied" : ""),
+      tabIndex: active ? 0 : -1,
+      "data-field": i,
+      "aria-keyshortcuts": "Shift+F10",
+      type: "button",
+      title: label,
+      "aria-label": `${label} · ${i + 1}`,
+      onKeyDown: (e) => {
+        if (e.key === "ContextMenu" || e.shiftKey && e.key === "F10") openMenu(e, i);
+        else navigate(e, i);
+      },
+      onClick: async (e) => {
+        const button = e.currentTarget;
+        if (await copy(copyText(model, i)) && button.isConnected) {
+          clearTimeout(timer.current);
+          setDone(true);
+          timer.current = setTimeout(() => setDone(false), 2e3);
+        }
+      }
+    },
+    symbol(done ? "M5 12l4 4L19 6" : glyphs.copy, 14)
+  );
+}
+function highlight(line, ranges = []) {
+  let at = 0, r = 0;
+  return jsonTokens(line).map(([kind, v], i) => {
+    const start = at, end = at += v.length, parts = [];
+    let from = start;
+    while (r < ranges.length && ranges[r].start < end) {
+      const hit = ranges[r], left = Math.max(start, hit.start), right = Math.min(end, hit.end);
+      if (from < left) parts.push(line.slice(from, left));
+      parts.push(
+        (0, import_react8.createElement)("mark", { key: left, className: hit.current ? "current" : "" }, line.slice(left, right))
+      );
+      from = right;
+      if (hit.end > end) break;
+      r++;
+    }
+    if (from < end) parts.push(line.slice(from, end));
+    return kind ? (0, import_react8.createElement)("span", { className: "tok-" + kind, key: i }, parts) : parts;
+  });
+}
+function JsonView({ pretty, t, wrap, toolbar, ui, copy, busy }) {
+  const model = (0, import_react8.useMemo)(() => indexJson(pretty), [pretty]);
+  const [menu, setMenu] = (0, import_react8.useState)(null);
+  (0, import_react8.useLayoutEffect)(() => {
+    if (busy) setMenu(null);
+  }, [busy]);
+  function openMenu(e, i) {
+    const el = e.currentTarget;
+    if (busy || el.ownerDocument.getSelection()?.isCollapsed === false) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const rect = el.getBoundingClientRect(), pointer = e.type === "contextmenu" && (e.clientX || e.clientY);
+    setMenu({
+      i,
+      x: pointer ? e.clientX : rect.left,
+      y: pointer ? e.clientY : rect.bottom,
+      above: pointer ? e.clientY : rect.top,
+      trigger: e.type === "keydown" ? el : tree.current
+    });
+  }
+  function closeMenu(restore) {
+    if (restore) menu?.trigger.focus({ preventScroll: true });
+    setMenu(null);
+  }
+  function renderMenu() {
+    if (!menu || busy) return null;
+    const kinds = inspectRow(model, menu.i).key ? ["Value", "Key", "Pair", "Path"] : ["Value", "Path"];
+    return (0, import_react8.createElement)(
+      Menu,
+      { key: "inspect", anchor: menu, label: t("copy"), dismiss: closeMenu, dismissOnScroll: false },
+      kinds.map(
+        (kind) => (0, import_react8.createElement)(
+          "button",
+          {
+            type: "button",
+            key: kind,
+            role: "menuitem",
+            tabIndex: -1,
+            className: kind === "Path" ? "rt-separate" : "",
+            onClick: () => {
+              closeMenu(true);
+              copy(copyText(model, menu.i, kind.toLowerCase()), "copied" + kind);
+            }
+          },
+          t("inspect" + kind)
+        )
+      )
+    );
+  }
+  const initial = (0, import_react8.useRef)(ui?.json).current;
+  const [closed, setClosed] = (0, import_react8.useState)(() => initial?.closed ?? /* @__PURE__ */ new Set()), [limit, setLimit] = (0, import_react8.useState)(initial?.limit ?? 600);
+  const [searching, setSearching] = (0, import_react8.useState)(initial?.searching ?? false), [term, setTerm] = (0, import_react8.useState)(initial?.term ?? ""), [index, setIndex] = (0, import_react8.useState)(initial?.index ?? 0);
+  const [earlier, setEarlier] = (0, import_react8.useState)(initial?.earlier ?? 0), [extra, setExtra] = (0, import_react8.useState)(initial?.extra ?? 0);
+  const tree = (0, import_react8.useRef)(), input = (0, import_react8.useRef)(), findButton = (0, import_react8.useRef)();
+  const debounce = (0, import_react8.useRef)(), composing = (0, import_react8.useRef)(false), focusSearch = (0, import_react8.useRef)(false);
+  (0, import_react8.useLayoutEffect)(() => {
+    if (ui) ui.json = { closed, limit, searching, term, index, earlier, extra };
+  }, [ui, closed, limit, searching, term, index, earlier, extra]);
+  (0, import_react8.useLayoutEffect)(() => {
+    const box = tree.current;
+    if (!ui) return;
+    if (initial) {
+      box.scrollTop = initial.top ?? 0;
+      box.scrollLeft = initial.left ?? 0;
+    }
+    return () => {
+      const saved = ui.json;
+      if (!saved) return;
+      saved.top = box.scrollTop;
+      saved.left = box.scrollLeft;
+      const typed = input.current?.value;
+      if (saved.searching && typed !== void 0 && typed !== saved.term) {
+        Object.assign(saved, { term: typed, index: 0, earlier: 0, extra: 0, locate: true });
+      }
+    };
+  }, [ui, initial]);
+  (0, import_react8.useEffect)(() => () => clearTimeout(debounce.current), []);
+  function openSearch() {
+    focusSearch.current = !input.current;
+    setSearching(true);
+    input.current?.focus();
+    input.current?.select();
+  }
+  (0, import_react8.useLayoutEffect)(() => {
+    if (searching && focusSearch.current) input.current?.focus();
+    focusSearch.current = false;
+  }, [searching]);
+  function commit(value) {
+    clearTimeout(debounce.current);
+    setTerm(value);
+    setIndex(0);
+    setEarlier(0);
+    setExtra(0);
+  }
+  function schedule(value) {
+    clearTimeout(debounce.current);
+    if (composing.current) return;
+    if (!value) return commit("");
+    debounce.current = setTimeout(() => commit(value), 260);
+  }
+  const search = (0, import_react8.useMemo)(() => findJson(model, term), [model, term]);
+  const total = search?.total || 0, line = findLine(search, index);
+  const first = Math.max(0, findWindow(line, model.lines.length) - earlier);
+  const { rows, more } = visibleRows(
+    model,
+    search ? /* @__PURE__ */ new Set() : closed,
+    search ? 600 + extra + earlier : limit,
+    first
+  );
+  function dismiss() {
+    composing.current = false;
+    commit("");
+    setSearching(false);
+    findButton.current?.focus({ preventScroll: true });
+  }
+  function step(delta) {
+    const query = input.current.value;
+    clearTimeout(debounce.current);
+    if (query !== term) return commit(query);
+    setIndex((prev) => findStep(prev, delta, total));
+    setEarlier(0);
+    setExtra(0);
+  }
+  (0, import_react8.useEffect)(() => {
+    const panel = tree.current.closest(".apd");
+    function keydown(e) {
+      if (e.isComposing || e.defaultPrevented || tree.current?.closest("[inert]") || e.target.closest?.('[role="menu"]'))
+        return;
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        e.stopPropagation();
+        openSearch();
+      } else if (e.key === "Escape" && input.current) {
+        e.preventDefault();
+        e.stopPropagation();
+        dismiss();
+      }
+    }
+    panel?.addEventListener("keydown", keydown, true);
+    return () => panel?.removeEventListener("keydown", keydown, true);
+  }, []);
+  const restored = (0, import_react8.useRef)(!!initial && !initial.locate);
+  (0, import_react8.useEffect)(() => {
+    if (restored.current) {
+      restored.current = false;
+      return;
+    }
+    if (line < 0) return;
+    const box = tree.current, mark = box.querySelector("mark.current");
+    if (!mark) return;
+    const rect = mark.getBoundingClientRect(), pane = box.getBoundingClientRect();
+    box.scrollTop += rect.top - pane.top - (box.clientHeight - rect.height) / 2;
+    if (!wrap) box.scrollLeft += rect.left - pane.left - box.clientWidth / 2;
+  }, [line, index, search, wrap, earlier]);
+  function toggle(i) {
+    const next = new Set(closed);
+    if (next.has(i)) next.delete(i);
+    else next.add(i);
+    setClosed(next);
+  }
+  const [field, setField] = (0, import_react8.useState)(null);
+  const nav = fieldRows(model, rows, field);
+  function navigate(e, i) {
+    if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      if (search || !model.ends.has(i)) return;
+      e.preventDefault();
+      if (closed.has(i) === (e.key === "ArrowRight")) toggle(i);
+      return;
+    }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    const next = nav.next(i, e.key === "ArrowDown" ? 1 : -1);
+    setField(next);
+    tree.current.querySelector(`[data-field="${next}"]`)?.focus();
+  }
+  let remaining = 2048;
+  const render = ({ i, folded, end }) => {
+    const ranges = findRanges(model.lines[i], search, i, index, i === line ? 256 : remaining);
+    if (i !== line) remaining -= ranges.length;
+    const title = t(folded ? "open" : "fold") + " · " + (i + 1);
+    const selectable = !/^\s*[}\]]/.test(model.lines[i]);
+    return (0, import_react8.createElement)(
+      "div",
+      {
+        className: "jrow" + (menu?.i === i ? " inspecting" : ""),
+        key: i,
+        onContextMenu: selectable ? (e) => openMenu(e, i) : void 0
+      },
+      (0, import_react8.createElement)("span", { "aria-hidden": true, className: "ln" }, i + 1),
+      end !== void 0 ? (0, import_react8.createElement)(
+        "button",
+        {
+          type: "button",
+          className: "arrow",
+          tabIndex: -1,
+          disabled: !!search,
+          "aria-label": title,
+          title,
+          "aria-expanded": !folded,
+          onClick: () => toggle(i)
+        },
+        folded ? "▸" : "▾"
+      ) : (0, import_react8.createElement)("span"),
+      (0, import_react8.createElement)(
+        "span",
+        { className: "code" },
+        highlight(model.lines[i], ranges),
+        folded && (0, import_react8.createElement)(
+          "button",
+          { type: "button", className: "ellipsis", tabIndex: -1, title, onClick: () => toggle(i) },
+          "… " + (end - i - 1) + " L"
+        ),
+        folded && model.lines[end].trim()
+      ),
+      selectable && (0, import_react8.createElement)(RowCopy, { model, i, t, copy, openMenu, active: nav.active === i, navigate })
+    );
+  };
+  return [
+    toolbar(
+      action(t, "findJson", () => searching ? dismiss() : openSearch(), {
+        ref: findButton,
+        "aria-pressed": searching,
+        title: "⌘ / Ctrl + F"
+      }),
+      action(
+        t,
+        "foldAll",
+        () => setClosed(new Set([...model.ends.keys()].filter((i) => i !== 0 || model.ends.size === 1))),
+        { disabled: !!search }
+      ),
+      action(t, "openAll", () => setClosed(/* @__PURE__ */ new Set()), { disabled: !!search })
+    ),
+    (0, import_react8.createElement)(
+      "div",
+      { key: "viewport", className: "json-viewport" },
+      searching && (0, import_react8.createElement)(
+        "div",
+        { key: "find", className: "json-find", role: "search" },
+        (0, import_react8.createElement)("input", {
+          ref: input,
+          defaultValue: term,
+          autoComplete: "off",
+          spellCheck: false,
+          "aria-label": t("findJson"),
+          placeholder: t("findJson"),
+          onChange: (e) => schedule(e.target.value),
+          onCompositionStart: () => {
+            composing.current = true;
+            clearTimeout(debounce.current);
+          },
+          onCompositionEnd: (e) => {
+            composing.current = false;
+            schedule(e.currentTarget.value);
+          },
+          onKeyDown: (e) => {
+            if (e.key === "Enter") {
+              e.stopPropagation();
+              if (!e.nativeEvent.isComposing) {
+                e.preventDefault();
+                step(e.shiftKey ? -1 : 1);
+              }
+            }
+          }
+        }),
+        (0, import_react8.createElement)(
+          "small",
+          { role: "status" },
+          total ? `${index + 1} / ${total}` : term ? t("findNone") : "0 / 0"
+        ),
+        action(t, "findPrev", () => step(-1), { disabled: !total, title: "Shift + Enter" }),
+        action(t, "findNext", () => step(1), { disabled: !total, title: "Enter" }),
+        action(t, "findClose", dismiss, { title: "Esc" })
+      ),
+      (0, import_react8.createElement)(
+        "div",
+        {
+          key: "tree",
+          ref: tree,
+          className: "scroll tree" + (wrap ? "" : " nowrap"),
+          tabIndex: nav.active === void 0 ? 0 : -1
+        },
+        first > 0 && (0, import_react8.createElement)(
+          "button",
+          {
+            type: "button",
+            className: "add",
+            onClick: () => setEarlier(earlier + Math.min(first, 600))
+          },
+          t("findEarlier")
+        ),
+        (0, import_react8.createElement)("div", { className: "listing" }, rows.map(render)),
+        renderMenu(),
+        more && (0, import_react8.createElement)(
+          "button",
+          {
+            type: "button",
+            className: "add",
+            onClick: () => search ? setExtra(extra + 600) : setLimit(limit + 600)
+          },
+          t("more")
+        )
+      )
+    )
+  ];
+}
+
+// src/client/ResponsePanel.js
+function ResponsePanel({
+  t,
+  result,
+  previousResponse,
+  error,
+  busy,
+  full,
+  maximize,
+  button,
+  space,
+  pretty,
+  active,
+  warn,
+  setView,
+  wrap,
+  setWrap,
+  toast,
+  download,
+  content,
+  spec,
+  copy,
+  feedback,
+  ui
+}) {
+  const textView = (0, import_react9.useRef)(null);
+  function recordScroll(box) {
+    if (!ui) return;
+    const positions = ui.responseScroll ??= {};
+    positions[active] = { top: box.scrollTop, left: box.scrollLeft };
+  }
+  (0, import_react9.useLayoutEffect)(() => {
+    const box = textView.current;
+    if (!ui || !box) return;
+    const positions = ui.responseScroll ??= {};
+    box.scrollTop = positions[active]?.top ?? 0;
+    box.scrollLeft = positions[active]?.left ?? 0;
+    return () => {
+      if (box.isConnected) recordScroll(box);
+    };
+  }, [active, result, ui]);
+  const suffix = result?.truncated ? "+" : "";
+  const showStats = result && !busy;
+  const info = (0, import_react9.createElement)(
+    "div",
+    { className: "line" },
+    (0, import_react9.createElement)("strong", null, t("response")),
+    result && !busy && (error || previousResponse) && (0, import_react9.createElement)(
+      "small",
+      {
+        className: "previous-note warn",
+        role: "status",
+        title: error ? error + " " + t("keptResponse") : t("keptResponse")
+      },
+      t(error ? "keptResponse" : "previousResponse"),
+      " ",
+      error
+    ),
+    space,
+    showStats && (0, import_react9.createElement)(
+      "b",
+      { className: "pill " + (result.status >= 400 ? "bad" : result.status >= 300 ? "warn" : "good") },
+      `${result.status} ${result.reason}`
+    ),
+    showStats && (0, import_react9.createElement)("small", null, `${result.ms} ms`),
+    showStats && (0, import_react9.createElement)(
+      "small",
+      { title: `${result.bytes.toLocaleString()} B${suffix}` },
+      byteSize(result.bytes) + suffix
+    ),
+    button(full ? "restore" : "grow", () => maximize(!full))
+  );
+  const toolbar = (...extra) => (0, import_react9.createElement)(
+    "nav",
+    { key: "toolbar" },
+    ...(pretty ? ["pretty", "raw", "headers"] : ["raw", "headers"]).map(
+      (k) => button(
+        k,
+        () => {
+          warn("");
+          setView(k);
+        },
+        { "aria-pressed": active === k }
+      )
+    ),
+    space,
+    ...extra,
+    button("wrap", () => setWrap(!wrap), { "aria-pressed": wrap }),
+    button(toast?.key === "started" ? "started" : "download", download, {
+      disabled: !content || !!spec.blocked,
+      "aria-label": t(spec.blocked || (!content ? "none" : spec.label))
+    }),
+    button(
+      "copy",
+      () => copy(
+        content,
+        active === "pretty" ? "copiedPretty" : active === "headers" ? "copiedResponseHeaders" : result.truncated ? "copiedPartial" : "copiedRaw"
+      ),
+      { disabled: !content }
+    )
+  );
+  const body = result ? (0, import_react9.createElement)(
+    "div",
+    { className: "response-content", inert: busy ? true : void 0 },
+    active === "pretty" ? (0, import_react9.createElement)(JsonView, { pretty, t, wrap, toolbar, ui, copy, busy }) : toolbar(),
+    result.truncated && active === "raw" && (0, import_react9.createElement)("div", { className: "alert warn" }, t("truncated")),
+    active !== "pretty" && (0, import_react9.createElement)(
+      "pre",
+      {
+        key: active,
+        ref: textView,
+        onScroll: (event) => recordScroll(event.currentTarget),
+        tabIndex: 0,
+        style: { whiteSpace: wrap ? "pre-wrap" : "pre" }
+      },
+      content || t("none")
+    )
+  ) : (0, import_react9.createElement)(
+    "div",
+    { className: "response-content" },
+    (0, import_react9.createElement)(
+      "div",
+      { className: "empty", role: "status" },
+      error ? (0, import_react9.createElement)("span", { className: "bad" }, error) : (0, import_react9.createElement)("div", null, (0, import_react9.createElement)("b", null, "{ }"), t(busy ? "busy" : "empty"))
+    )
+  );
+  return (0, import_react9.createElement)(
+    "section",
+    { className: "response-panel", "aria-busy": busy },
+    info,
+    (0, import_react9.createElement)(
+      "div",
+      { className: "response-stage" },
+      body,
+      busy && (0, import_react9.createElement)(
+        "div",
+        { className: "response-mask" },
+        (0, import_react9.createElement)("div", { className: "response-progress", role: "progressbar", "aria-label": t("busy") })
+      )
+    ),
+    feedback
   );
 }
 
@@ -2526,10 +2740,30 @@ function autoTitle(url, fallback) {
     return fallback;
   }
 }
+var splitKey = "dsh.curvo.split.v1";
+function sharedLayout(local) {
+  const layout = {
+    wrap: true,
+    part: 40,
+    savePart() {
+      try {
+        if (layout.part === 40) local.removeItem(splitKey);
+        else local.setItem(splitKey, String(layout.part));
+      } catch {
+      }
+    }
+  };
+  try {
+    const part = Number(local.getItem(splitKey));
+    if (part >= 18 && part <= 72) layout.part = part;
+  } catch {
+  }
+  return layout;
+}
 function createWorkspace({ local, transfer = vault, open = openTabStorage }) {
   let tabs = [], active, anchor = "primary", db, restore = false, failed = false, disposed = false, loading = true, migrating = false, unavailable = false;
   let snapshot = { loading: true }, undo = null, undoTimer, placeholder;
-  const listeners = /* @__PURE__ */ new Set(), shared = { wrap: true }, pendingCleanup = /* @__PURE__ */ new Set();
+  const listeners = /* @__PURE__ */ new Set(), shared = sharedLayout(local), pendingCleanup = /* @__PURE__ */ new Set();
   const notify = () => {
     if (disposed) return;
     snapshot = {
@@ -2834,6 +3068,10 @@ function createWorkspace({ local, transfer = vault, open = openTabStorage }) {
     if (snapshot.locked) return;
     try {
       if (k === "restoreTabs") return setRestore(value);
+      if (k === "reset") {
+        shared.part = 40;
+        shared.savePart();
+      }
       if (k === "reset" || k === "secrets" || k === "remember" || k === "responses") forgetUndo();
       for (const x of tabs) {
         if (k === "reset") x.store.reset();
@@ -3017,7 +3255,7 @@ var samples = {
 };
 
 // src/client/tabs.css
-var tabs_default = ".apd .request-tabs {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n  height: 32px;\n  gap: 3px;\n}\n.apd .request-tabs .rt-list {\n  margin-left: auto;\n}\n.apd .rt-rail {\n  display: flex;\n  align-items: stretch;\n  min-width: 0;\n  height: 100%;\n  overflow-x: auto;\n  overflow-y: hidden;\n  scrollbar-width: none;\n  overscroll-behavior-x: contain;\n}\n.apd .rt-rail::-webkit-scrollbar {\n  display: none;\n}\n.apd .rt-item {\n  display: flex;\n  align-items: center;\n  flex: none;\n  min-width: 110px;\n  max-width: 180px;\n  position: relative;\n  padding: 0 4px 0 0;\n  user-select: none;\n  color: var(--dim);\n  border-radius: 7px;\n  transition: background-color var(--ease);\n}\n.apd .rt-item::before {\n  content: '';\n  position: absolute;\n  right: 0;\n  top: 8px;\n  bottom: 8px;\n  width: 1px;\n  background: var(--line);\n  pointer-events: none;\n}\n.apd .rt-item.current {\n  color: var(--ink);\n  background: color-mix(in srgb, var(--ink) 9%, var(--dsw-alias-bg-base));\n}\n.apd .rt-item:not(.current):hover {\n  background: color-mix(in srgb, var(--ink) 5%, var(--dsw-alias-bg-base));\n}\n.apd .rt-item.current::before,\n.apd .rt-item:has(+ .current)::before {\n  opacity: 0;\n}\n.apd .rt-item.target {\n  background: var(--tint);\n  outline: 1px dashed var(--blue);\n  outline-offset: -2px;\n}\n.apd .rt-item .rt-tab,\n.apd .rt-item .rt-tab:hover:not(:disabled) {\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  flex: 1;\n  min-width: 0;\n  height: 100%;\n  padding: 0 3px 0 10px;\n  color: inherit;\n  background: transparent;\n  font: 400 12px/1.5 system-ui;\n}\n.apd .rt-name {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  flex: 1;\n  text-align: left;\n}\n.apd .request-tabs [data-verb] {\n  font-size: 11px;\n  font-weight: 600;\n  flex: none;\n}\n.apd .rt-item input {\n  width: 144px;\n  margin-left: 5px;\n  border-radius: 5px;\n  outline: 1px solid var(--blue);\n  outline-offset: -1px;\n  padding: 3px 6px;\n  font-size: 12px;\n}\n.apd .request-tabs .rt-tool,\n.apd .request-tabs .rt-close {\n  display: grid;\n  place-items: center;\n  padding: 0;\n  width: 28px;\n  height: 28px;\n  color: var(--dim);\n}\n.apd .request-tabs .rt-close {\n  width: 20px;\n  height: 20px;\n  opacity: 0;\n}\n.apd .rt-item:is(:hover, :focus-within, .current) .rt-close {\n  opacity: 1;\n}\n@media (hover: none) {\n  .apd .request-tabs .rt-close {\n    opacity: 1;\n  }\n}\n.apd .rt-status {\n  display: inline-flex;\n  align-items: center;\n  flex: none;\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: var(--dsw-alias-state-success-primary);\n}\n.apd .rt-status.rtError {\n  background: var(--dsw-alias-state-error-primary);\n}\n.apd .rt-menu {\n  position: fixed;\n  inset: auto;\n  margin: 0;\n  padding: 5px;\n  width: min(235px, calc(100vw - 16px));\n  max-height: calc(100vh - 16px);\n  overflow: auto;\n  overscroll-behavior: contain;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 11px;\n  background: var(--dsw-alias-bg-overlay);\n  box-shadow: 0 6px 24px color-mix(in srgb, var(--ink) 14%, transparent);\n  color: var(--ink);\n  font: inherit;\n}\n.apd .rt-menu button {\n  display: flex;\n  align-items: center;\n  gap: 9px;\n  width: 100%;\n  padding: 7px 10px;\n  font-size: 13px;\n  min-height: 34px;\n}\n.apd .rt-menu button[aria-current='true'] {\n  background: var(--tint);\n}\n.apd .rt-menu button.rt-separate {\n  border-top: 1px solid var(--line);\n  margin-top: 4px;\n}\n.apd .rt-menu button:focus-visible {\n  outline-offset: -1px;\n  outline-width: 1px;\n}\n";
+var tabs_default = ".apd .request-tabs {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n  height: 32px;\n  gap: 3px;\n}\n.apd .request-tabs .rt-list {\n  margin-left: auto;\n}\n.apd .rt-rail {\n  display: flex;\n  align-items: stretch;\n  min-width: 0;\n  height: 100%;\n  overflow-x: auto;\n  overflow-y: hidden;\n  scrollbar-width: none;\n  overscroll-behavior-x: contain;\n}\n.apd .rt-rail::-webkit-scrollbar {\n  display: none;\n}\n.apd .rt-item {\n  display: flex;\n  align-items: center;\n  flex: none;\n  min-width: 110px;\n  max-width: 180px;\n  position: relative;\n  padding: 0 4px 0 0;\n  user-select: none;\n  color: var(--dim);\n  border-radius: 7px;\n  transition: background-color var(--ease);\n}\n.apd .rt-item::before {\n  content: '';\n  position: absolute;\n  right: 0;\n  top: 8px;\n  bottom: 8px;\n  width: 1px;\n  background: var(--line);\n  pointer-events: none;\n}\n.apd .rt-item.current {\n  color: var(--ink);\n  background: color-mix(in srgb, var(--ink) 9%, var(--dsw-alias-bg-base));\n}\n.apd .rt-item:not(.current):hover {\n  background: color-mix(in srgb, var(--ink) 5%, var(--dsw-alias-bg-base));\n}\n.apd .rt-item.current::before,\n.apd .rt-item:has(+ .current)::before {\n  opacity: 0;\n}\n.apd .rt-item.target {\n  background: var(--tint);\n  outline: 1px dashed var(--blue);\n  outline-offset: -2px;\n}\n.apd .rt-item .rt-tab,\n.apd .rt-item .rt-tab:hover:not(:disabled) {\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  flex: 1;\n  min-width: 0;\n  height: 100%;\n  padding: 0 3px 0 10px;\n  color: inherit;\n  background: transparent;\n  font: 400 12px/1.5 system-ui;\n}\n.apd .rt-name {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  flex: 1;\n  text-align: left;\n}\n.apd .request-tabs [data-verb] {\n  font-size: 11px;\n  font-weight: 600;\n  flex: none;\n}\n.apd .rt-item input {\n  width: 144px;\n  margin-left: 5px;\n  border-radius: 5px;\n  outline: 1px solid var(--blue);\n  outline-offset: -1px;\n  padding: 3px 6px;\n  font-size: 12px;\n}\n.apd .request-tabs .rt-tool,\n.apd .request-tabs .rt-close {\n  display: grid;\n  place-items: center;\n  padding: 0;\n  width: 28px;\n  height: 28px;\n  color: var(--dim);\n}\n.apd .request-tabs .rt-close {\n  width: 20px;\n  height: 20px;\n  opacity: 0;\n}\n.apd .rt-item:is(:hover, :focus-within, .current) .rt-close {\n  opacity: 1;\n}\n@media (hover: none) {\n  .apd .request-tabs .rt-close {\n    opacity: 1;\n  }\n}\n.apd .rt-status {\n  display: inline-flex;\n  align-items: center;\n  flex: none;\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: var(--dsw-alias-state-success-primary);\n}\n.apd .rt-status.rtError {\n  background: var(--dsw-alias-state-error-primary);\n}\n.apd .rt-menu {\n  position: fixed;\n  inset: auto;\n  margin: 0;\n  padding: 5px;\n  width: min(235px, calc(100vw - 16px));\n  max-height: calc(100vh - 16px);\n  overflow: auto;\n  overscroll-behavior: contain;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 11px;\n  background: var(--paper);\n  box-shadow: 0 6px 24px color-mix(in srgb, var(--ink) 14%, transparent);\n  color: var(--ink);\n  font: inherit;\n}\n.apd .rt-menu button {\n  display: flex;\n  align-items: center;\n  gap: 9px;\n  width: 100%;\n}\n.apd .rt-menu button.rt-separate {\n  position: relative;\n  margin-top: 9px;\n}\n.apd .rt-menu button.rt-separate::before {\n  content: '';\n  position: absolute;\n  inset: -5px 6px auto;\n  height: 1px;\n  background: var(--line);\n}\n.apd .rt-menu button:focus-visible {\n  outline-offset: -1px;\n  outline-width: 1px;\n}\n";
 
 // src/client/Panel.js
 var css = main_default + "\n" + tabs_default;
@@ -3168,9 +3406,12 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
     const id2 = ++sequence.current;
     try {
       await navigator.clipboard.writeText(value);
-      if (id2 === sequence.current) notify(key);
+      if (id2 !== sequence.current || workspace.current() !== entry) return false;
+      if (key) notify(key);
+      return true;
     } catch {
-      if (id2 === sequence.current) notify("manual", "", true);
+      if (id2 === sequence.current && workspace.current() === entry) notify("manual", "", true);
+      return false;
     }
   }
   function download(e) {
@@ -3432,6 +3673,14 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
 
 // src/client/messages.js
 var messages = {
+  inspectValue: ["复制值", "Copy value"],
+  inspectKey: ["复制字段名", "Copy key"],
+  inspectPair: ["复制键值对", "Copy key-value pair"],
+  inspectPath: ["复制 JSON Path", "Copy JSON Path"],
+  copiedValue: ["已复制值", "Value copied"],
+  copiedKey: ["已复制字段名", "Key copied"],
+  copiedPair: ["已复制键值对", "Key-value pair copied"],
+  copiedPath: ["已复制 JSON Path", "JSON Path copied"],
   previousResponse: ["上一次响应", "Previous response"],
   requestOnly: ["仅保存请求", "Request saved only"],
   responseOnly: ["仅保存响应", "Response saved only"],
@@ -3533,7 +3782,12 @@ var messages = {
     "请检查请求头格式，暂不支持 Expect 和 Proxy-Authorization。",
     "Check header syntax. Expect and Proxy-Authorization are unsupported."
   ],
-  managed: ["系统管理 · 忽略输入值", "System managed · input ignored"],
+  managed: [
+    "由 HTTP 客户端管理，不直接使用此值",
+    "Managed by the HTTP client. The supplied value is ignored."
+  ],
+  hiddenManaged: ["已隐藏 %s 项", "%s hidden"],
+  hideManaged: ["隐藏托管项", "Hide managed headers"],
   method: [
     "请检查请求方法。GET 和 HEAD 不支持请求体。",
     "Check method. GET and HEAD cannot have a body."
@@ -3631,7 +3885,7 @@ var messages = {
     "默认直接显示原文。开启后需点击显示，复制仍包含真实值。",
     "Show original text by default. Enable to require Reveal. Copies still include the original values."
   ],
-  reset: ["恢复默认设置", "Restore defaults"],
+  reset: ["恢复默认", "Restore defaults"],
   resetDone: ["已恢复默认设置。", "Defaults restored."],
   resetHint: [
     "超时恢复为 30 秒，开启标签页恢复并保存各页的请求和响应。关闭界面遮挡，移除已保存的敏感请求头。",

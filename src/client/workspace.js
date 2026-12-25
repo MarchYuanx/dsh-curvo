@@ -31,6 +31,29 @@ export function autoTitle(url, fallback) {
   }
 }
 
+const splitKey = 'dsh.curvo.split.v1'
+function sharedLayout(local) {
+  const layout = {
+    wrap: true,
+    part: 40,
+    savePart() {
+      try {
+        if (layout.part === 40) local.removeItem(splitKey)
+        else local.setItem(splitKey, String(layout.part))
+      } catch {
+        // The splitter still works in memory when preferences cannot be written.
+      }
+    },
+  }
+  try {
+    const part = Number(local.getItem(splitKey))
+    if (part >= 18 && part <= 72) layout.part = part
+  } catch {
+    // Use the default split when local storage is unavailable.
+  }
+  return layout
+}
+
 export function createWorkspace({ local, transfer = vault, open = openTabStorage }) {
   let tabs = [],
     active,
@@ -47,7 +70,7 @@ export function createWorkspace({ local, transfer = vault, open = openTabStorage
     undoTimer,
     placeholder
   const listeners = new Set(),
-    shared = { wrap: true },
+    shared = sharedLayout(local),
     pendingCleanup = new Set()
   const notify = () => {
     if (disposed) return
@@ -375,6 +398,10 @@ export function createWorkspace({ local, transfer = vault, open = openTabStorage
     if (snapshot.locked) return
     try {
       if (k === 'restoreTabs') return setRestore(value)
+      if (k === 'reset') {
+        shared.part = 40
+        shared.savePart()
+      }
       if (k === 'reset' || k === 'secrets' || k === 'remember' || k === 'responses') forgetUndo()
       for (const x of tabs) {
         if (k === 'reset') x.store.reset()

@@ -1,4 +1,12 @@
 const messages = {
+  inspectValue: ['复制值', 'Copy value'],
+  inspectKey: ['复制字段名', 'Copy key'],
+  inspectPair: ['复制键值对', 'Copy key-value pair'],
+  inspectPath: ['复制 JSON Path', 'Copy JSON Path'],
+  copiedValue: ['已复制值', 'Value copied'],
+  copiedKey: ['已复制字段名', 'Key copied'],
+  copiedPair: ['已复制键值对', 'Key-value pair copied'],
+  copiedPath: ['已复制 JSON Path', 'JSON Path copied'],
   previousResponse: ['上一次响应', 'Previous response'],
   requestOnly: ['仅保存请求', 'Request saved only'],
   responseOnly: ['仅保存响应', 'Response saved only'],
@@ -100,7 +108,12 @@ const messages = {
     '请检查请求头格式，暂不支持 Expect 和 Proxy-Authorization。',
     'Check header syntax. Expect and Proxy-Authorization are unsupported.',
   ],
-  managed: ['系统管理 · 忽略输入值', 'System managed · input ignored'],
+  managed: [
+    '由 HTTP 客户端管理，不直接使用此值',
+    'Managed by the HTTP client. The supplied value is ignored.',
+  ],
+  hiddenManaged: ['已隐藏 %s 项', '%s hidden'],
+  hideManaged: ['隐藏托管项', 'Hide managed headers'],
   method: [
     '请检查请求方法。GET 和 HEAD 不支持请求体。',
     'Check method. GET and HEAD cannot have a body.',
@@ -198,7 +211,7 @@ const messages = {
     '默认直接显示原文。开启后需点击显示，复制仍包含真实值。',
     'Show original text by default. Enable to require Reveal. Copies still include the original values.',
   ],
-  reset: ['恢复默认设置', 'Restore defaults'],
+  reset: ['恢复默认', 'Restore defaults'],
   resetDone: ['已恢复默认设置。', 'Defaults restored.'],
   resetHint: [
     '超时恢复为 30 秒，开启标签页恢复并保存各页的请求和响应。关闭界面遮挡，移除已保存的敏感请求头。',

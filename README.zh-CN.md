@@ -14,7 +14,9 @@
 
 Curvo 是一款在 **DeepSeek Harness** 侧栏里使用的轻量级 API 调试工具。把浏览器复制的 cURL 粘贴进来，就能修改请求头和查询参数、发送请求、查看 JSON 响应，不用切换应用。
 
-![Curvo 主界面：GET 请求](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.1.0/docs/screenshots/get.png)
+![Curvo JSON Inspector](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.2.0/docs/screenshots/json.png)
+
+**JSON Inspector** — 在格式化 JSON 中悬停可复制值，右键可复制字段名、键值对或 JSON Path。折叠的对象和数组也会完整复制，数字保留原始精度与格式。方向键切换或折叠字段，Enter 复制，Shift+F10 打开菜单。
 
 **正在编辑的请求和上一次收到的响应彼此独立。** 你可以一边查看返回数据，一边取消勾选某个参数、修改请求体，甚至粘贴另一条 cURL。编辑不会自动发送请求，也不会清掉上一次的响应。
 
@@ -47,6 +49,8 @@ dsh-plugin-curvo
 
 ## 试发一条请求
 
+![Curvo 主界面：GET 请求](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.2.0/docs/screenshots/get.png)
+
 把下面这条命令粘贴到 URL 输入框或 **cURL** 标签页。它会读取 JSONPlaceholder 上的一条公开示例文章，不需要账号或密钥。
 
 ```bash
@@ -72,7 +76,9 @@ curl 'https://jsonplaceholder.typicode.com/posts/1' \
 | 复制或保存 | 根据当前标签页导出格式化 JSON、响应原文或响应头。搜索、折叠不会改变导出内容，保存也不会重新发请求。 |
 | 调整超时 | 打开 **设置 → 请求设置**，输入 1–300 之间的整数，单位为秒。默认 **30 秒**，下次发送时生效。 |
 
-![在 Curvo 中编辑 POST 请求](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.1.0/docs/screenshots/post.png)
+导入的系统托管请求头默认折叠，点击「已隐藏 N 项」可查看。拖动分隔条后自动记住布局比例，双击恢复默认。
+
+![在 Curvo 中编辑 POST 请求](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.2.0/docs/screenshots/post.png)
 
 ### 快捷键
 
@@ -86,7 +92,7 @@ curl 'https://jsonplaceholder.typicode.com/posts/1' \
 ## 本地数据与隐私
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.1.0/docs/screenshots/settings.png" width="680" alt="Curvo 设置：请求设置、本地存储和隐私保护">
+  <img src="https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.2.0/docs/screenshots/settings.png" width="680" alt="Curvo 设置：请求设置、本地存储和隐私保护">
 </p>
 
 请求由本机的 Harness 发送到你指定的地址。Curvo 只解析 cURL 中的请求信息，不执行 Shell 命令，也不读取命令中引用的本地文件。

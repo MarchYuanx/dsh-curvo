@@ -180,9 +180,12 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
     const id = ++sequence.current
     try {
       await navigator.clipboard.writeText(value)
-      if (id === sequence.current) notify(key)
+      if (id !== sequence.current || workspace.current() !== entry) return false
+      if (key) notify(key)
+      return true
     } catch {
-      if (id === sequence.current) notify('manual', '', true)
+      if (id === sequence.current && workspace.current() === entry) notify('manual', '', true)
+      return false
     }
   }
   function download(e) {

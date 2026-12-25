@@ -51,6 +51,28 @@ function fixture({ fresh = false } = {}) {
   }
   return { open, local, rows, vault, db, transfer }
 }
+test('split ratio persists independently of tabs and resets to 40 percent', async () => {
+  const { open, local } = fixture()
+  const first = await open()
+  const layout = first.read().shared
+  assert.equal(layout.part, 40)
+  layout.part = 30.5
+  layout.savePart()
+  first.add()
+  assert.equal(first.read().shared.part, 30.5)
+  first.dispose()
+  const next = await open()
+  assert.equal(next.read().shared.part, 30.5)
+  next.configure('reset')
+  await next.settled()
+  assert.equal(next.read().shared.part, 40)
+  assert.equal(local.getItem('dsh.curvo.split.v1'), null)
+  next.dispose()
+  local.setItem('dsh.curvo.split.v1', '101')
+  const reopened = await open()
+  assert.equal(reopened.read().shared.part, 40)
+  reopened.dispose()
+})
 test('fresh workspaces restore by default, honor explicit off and reset to on', async () => {
   const { open } = fixture({ fresh: true })
   const w = await open()

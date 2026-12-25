@@ -1,6 +1,6 @@
 # Curvo privacy notes · 隐私说明
 
-[English](#english) · [简体中文](#简体中文) · `1.1.0`
+[English](#english) · [简体中文](#简体中文) · `1.2.0`
 
 ## English
 
@@ -26,6 +26,8 @@ Opting into tab restoration moves history to IndexedDB and stores the active tab
 Header filtering uses names such as `Authorization`, `Cookie`, and names containing `token` or `api-key`. **It is not a general secret scanner.** URLs, path segments, query parameters, custom headers and request or response bodies may contain personal data or credentials, including values echoed by a server. Ordinary local history is not an encrypted vault.
 
 ### Control and deletion
+
+JSON Inspector runs locally. Copying a field sends its contents to the system clipboard, not to a server. The divider ratio is a local preference; double-click the divider to reset it.
 
 - Turning off a history switch removes its saved record. Disabling sensitive header retention requests deletion of the saved values. If storage reports an error, retry clearing before uninstalling.
 - The trash icon clears only the current tab. **Settings → Local Storage → Clear local data** clears all Curvo tabs, drafts, responses and undo history and requests removal of saved sensitive headers. It keeps preferences and cannot be undone. **Restore defaults** may save the current data again; it is not a deletion control.
@@ -58,6 +60,8 @@ For questions, [open an issue](https://github.com/MarchYuanx/dsh-curvo/issues) w
 过滤规则依据字段名称识别 `Authorization`、`Cookie` 以及含 `token`、`api-key` 等字样的请求头。**它不能识别所有敏感数据。** URL 路径、查询参数、自定义字段、请求体和响应正文都可能含有个人数据或凭证，包括服务器原样返回的值。普通本地记录不是加密保险箱。
 
 ### 控制和删除数据
+
+JSON Inspector 在本机运行，复制的字段会写入系统剪贴板，不会上传至服务器。分隔条比例作为本地偏好保存，双击分隔条即可重置。
 
 - 关闭某一项记忆开关会移除对应的已保存记录。关闭敏感请求头保存时，Curvo 会请求清除已保存的值。如果界面提示存储失败，请在卸载前重试清除。
 - 主界面的垃圾桶只清空当前页。**设置 → 本地存储 → 清除本地数据** 会清除 Curvo 所有标签页、草稿、响应和撤销记录，并请求移除已保存的敏感请求头。此操作保留设置，不可撤销。**恢复默认设置** 可能重新保存当前内容，不是删除操作。

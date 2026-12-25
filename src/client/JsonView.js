@@ -9,7 +9,42 @@ import {
   findWindow,
   findRanges,
 } from './json.js'
-import { action } from './controls.js'
+import { action, glyphs } from './controls.js'
+import { Menu, symbol } from './RequestTabs.js'
+import { copyText, inspectRow } from './inspector.js'
+import { fieldRows } from './navigation.js'
+
+function RowCopy({ model, i, copy, t, openMenu, active, navigate }) {
+  const [done, setDone] = useState(false)
+  const timer = useRef(null)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const label = t(done ? 'copiedValue' : 'inspectValue')
+  return h(
+    'button',
+    {
+      className: 'node-copy' + (done ? ' copied' : ''),
+      tabIndex: active ? 0 : -1,
+      'data-field': i,
+      'aria-keyshortcuts': 'Shift+F10',
+      type: 'button',
+      title: label,
+      'aria-label': `${label} · ${i + 1}`,
+      onKeyDown: (e) => {
+        if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) openMenu(e, i)
+        else navigate(e, i)
+      },
+      onClick: async (e) => {
+        const button = e.currentTarget
+        if ((await copy(copyText(model, i))) && button.isConnected) {
+          clearTimeout(timer.current)
+          setDone(true)
+          timer.current = setTimeout(() => setDone(false), 2000)
+        }
+      },
+    },
+    symbol(done ? 'M5 12l4 4L19 6' : glyphs.copy, 14),
+  )
+}
 function highlight(line, ranges = []) {
   let at = 0,
     r = 0
@@ -34,8 +69,56 @@ function highlight(line, ranges = []) {
     return kind ? h('span', { className: 'tok-' + kind, key: i }, parts) : parts
   })
 }
-function JsonView({ pretty, t, wrap, toolbar, ui }) {
+function JsonView({ pretty, t, wrap, toolbar, ui, copy, busy }) {
   const model = useMemo(() => indexJson(pretty), [pretty])
+  const [menu, setMenu] = useState(null)
+  useLayoutEffect(() => {
+    if (busy) setMenu(null)
+  }, [busy])
+  function openMenu(e, i) {
+    const el = e.currentTarget
+    if (busy || el.ownerDocument.getSelection()?.isCollapsed === false) return
+    e.preventDefault()
+    e.stopPropagation()
+    const rect = el.getBoundingClientRect(),
+      pointer = e.type === 'contextmenu' && (e.clientX || e.clientY)
+    setMenu({
+      i,
+      x: pointer ? e.clientX : rect.left,
+      y: pointer ? e.clientY : rect.bottom,
+      above: pointer ? e.clientY : rect.top,
+      trigger: e.type === 'keydown' ? el : tree.current,
+    })
+  }
+  function closeMenu(restore) {
+    if (restore) menu?.trigger.focus({ preventScroll: true })
+    setMenu(null)
+  }
+  function renderMenu() {
+    if (!menu || busy) return null
+    const kinds = inspectRow(model, menu.i).key ? ['Value', 'Key', 'Pair', 'Path'] : ['Value', 'Path']
+    return h(
+      Menu,
+      { key: 'inspect', anchor: menu, label: t('copy'), dismiss: closeMenu, dismissOnScroll: false },
+      kinds.map((kind) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            key: kind,
+            role: 'menuitem',
+            tabIndex: -1,
+            className: kind === 'Path' ? 'rt-separate' : '',
+            onClick: () => {
+              closeMenu(true)
+              copy(copyText(model, menu.i, kind.toLowerCase()), 'copied' + kind)
+            },
+          },
+          t('inspect' + kind),
+        ),
+      ),
+    )
+  }
   const initial = useRef(ui?.json).current
   const [closed, setClosed] = useState(() => initial?.closed ?? new Set()),
     [limit, setLimit] = useState(initial?.limit ?? 600)
@@ -125,7 +208,13 @@ function JsonView({ pretty, t, wrap, toolbar, ui }) {
   useEffect(() => {
     const panel = tree.current.closest('.apd')
     function keydown(e) {
-      if (e.isComposing || e.defaultPrevented || tree.current?.closest('[inert]')) return
+      if (
+        e.isComposing ||
+        e.defaultPrevented ||
+        tree.current?.closest('[inert]') ||
+        e.target.closest?.('[role="menu"]')
+      )
+        return
       if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'f') {
         e.preventDefault()
         e.stopPropagation()
@@ -160,14 +249,35 @@ function JsonView({ pretty, t, wrap, toolbar, ui }) {
     else next.add(i)
     setClosed(next)
   }
+  const [field, setField] = useState(null)
+  const nav = fieldRows(model, rows, field)
+  function navigate(e, i) {
+    if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      if (search || !model.ends.has(i)) return
+      e.preventDefault()
+      if (closed.has(i) === (e.key === 'ArrowRight')) toggle(i)
+      return
+    }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+    e.preventDefault()
+    const next = nav.next(i, e.key === 'ArrowDown' ? 1 : -1)
+    setField(next)
+    tree.current.querySelector(`[data-field="${next}"]`)?.focus()
+  }
   let remaining = 2048
   const render = ({ i, folded, end }) => {
     const ranges = findRanges(model.lines[i], search, i, index, i === line ? 256 : remaining)
     if (i !== line) remaining -= ranges.length
     const title = t(folded ? 'open' : 'fold') + ' · ' + (i + 1)
+    const selectable = !/^\s*[}\]]/.test(model.lines[i])
     return h(
       'div',
-      { className: 'jrow', key: i },
+      {
+        className: 'jrow' + (menu?.i === i ? ' inspecting' : ''),
+        key: i,
+        onContextMenu: selectable ? (e) => openMenu(e, i) : undefined,
+      },
       h('span', { 'aria-hidden': true, className: 'ln' }, i + 1),
       end !== undefined
         ? h(
@@ -175,6 +285,7 @@ function JsonView({ pretty, t, wrap, toolbar, ui }) {
             {
               type: 'button',
               className: 'arrow',
+              tabIndex: -1,
               disabled: !!search,
               'aria-label': title,
               title,
@@ -191,11 +302,12 @@ function JsonView({ pretty, t, wrap, toolbar, ui }) {
         folded &&
           h(
             'button',
-            { type: 'button', className: 'ellipsis', title, onClick: () => toggle(i) },
+            { type: 'button', className: 'ellipsis', tabIndex: -1, title, onClick: () => toggle(i) },
             '… ' + (end - i - 1) + ' L',
           ),
         folded && model.lines[end].trim(),
       ),
+      selectable && h(RowCopy, { model, i, t, copy, openMenu, active: nav.active === i, navigate }),
     )
   }
   return [
@@ -257,7 +369,12 @@ function JsonView({ pretty, t, wrap, toolbar, ui }) {
         ),
       h(
         'div',
-        { key: 'tree', ref: tree, className: 'scroll tree' + (wrap ? '' : ' nowrap'), tabIndex: 0 },
+        {
+          key: 'tree',
+          ref: tree,
+          className: 'scroll tree' + (wrap ? '' : ' nowrap'),
+          tabIndex: nav.active === undefined ? 0 : -1,
+        },
         first > 0 &&
           h(
             'button',
@@ -269,6 +386,7 @@ function JsonView({ pretty, t, wrap, toolbar, ui }) {
             t('findEarlier'),
           ),
         h('div', { className: 'listing' }, rows.map(render)),
+        renderMenu(),
         more &&
           h(
             'button',

@@ -6,6 +6,7 @@ function Split({ t, full, children, shared }) {
   function setPart(next) {
     if (shared) shared.part = next
     updatePart(next)
+    if (!drag.current) shared?.savePart()
   }
   const handle = h('div', {
     role: 'separator',
@@ -33,8 +34,10 @@ function Split({ t, full, children, shared }) {
       if (d?.id === e.pointerId && d.total > 0)
         setPart(clampSplit((100 * (d.start + e.clientY - d.y)) / d.total))
     },
-    onLostPointerCapture: () => {
+    onLostPointerCapture: (e) => {
+      if (drag.current?.id !== e.pointerId) return
       drag.current = null
+      shared?.savePart()
     },
     onDoubleClick: () => setPart(40),
     onKeyDown: (e) => {

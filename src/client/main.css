@@ -445,7 +445,8 @@
 .apd table {
   width: 100%;
   table-layout: fixed;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   text-align: left;
 }
 .apd td,
@@ -454,9 +455,17 @@
   border-bottom: 1px solid var(--line);
   border-right: 1px solid var(--line);
 }
-.apd th {
+.apd thead {
   position: sticky;
   top: 0;
+  z-index: 1;
+  background: var(--dsw-alias-bg-base);
+}
+/* Keep transformed checkmarks and focused inputs below the sticky select-all cell. */
+.apd tbody {
+  isolation: isolate;
+}
+.apd th {
   font-weight: 500;
   color: var(--dim);
   padding: 7px 12px;
@@ -571,13 +580,13 @@
   color: var(--dim);
   background: var(--soft);
 }
-.apd tr.managed small {
-  display: block;
-  padding: 0 12px 6px;
-  overflow-wrap: anywhere;
-}
-.apd tr.managed input[readonly] {
-  text-decoration: line-through;
+.apd nav button.managed-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: 6px;
 }
 .apd .listing {
   padding: 8px 0 18px;
@@ -585,12 +594,49 @@
 }
 .apd .jrow {
   display: grid;
-  grid-template-columns: 6ch 22px minmax(0, 1fr);
+  grid-template-columns: 6ch 22px minmax(0, 1fr) 24px;
   align-items: start;
-  padding-right: 12px;
+  padding-right: 6px;
 }
-.apd .jrow:hover {
-  background: var(--soft);
+.apd .jrow:is(:hover, :has(:focus-visible), .inspecting) {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.apd .jrow .node-copy {
+  position: sticky;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--dim);
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  transition:
+    opacity 120ms ease,
+    color 120ms ease;
+}
+.apd .jrow:is(:hover, :has(:focus-visible), .inspecting) .node-copy,
+.apd .jrow .node-copy.copied {
+  opacity: 1;
+  pointer-events: auto;
+}
+.apd .nowrap .node-copy {
+  background: var(--dsw-alias-bg-overlay);
+}
+.apd .jrow .node-copy:hover:not(:disabled) {
+  color: var(--blue);
+  background: var(--dsw-alias-bg-layer-2);
+}
+.apd .jrow button.node-copy.copied {
+  color: var(--dsw-alias-state-success-primary);
+}
+@media (hover: none) {
+  .apd .jrow .node-copy {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 .apd .ln {
   user-select: none;
@@ -941,11 +987,11 @@
   border-radius: 9px 0 0 9px;
   padding: 0 13px;
 }
-.apd .picker {
+.apd :is(.picker, .rt-menu, .prefs-confirm) {
   --paper: var(--dsw-alias-bg-overlay);
   --chosen: color-mix(in srgb, var(--ink) 7%, var(--paper));
 }
-.apd[data-scheme='light'] .picker {
+.apd[data-scheme='light'] :is(.picker, .rt-menu, .prefs-confirm) {
   --paper: white;
 }
 .apd .picker .pick,
@@ -1016,13 +1062,14 @@
   box-shadow: 0 6px 24px color-mix(in srgb, var(--ink) 14%, transparent);
   font: inherit;
 }
-.apd .picker-list button {
+.apd :is(.picker-list, .rt-menu) button {
   min-height: 35px;
   border-radius: 7px;
   padding: 7px 10px;
   font-size: 13px;
 }
-.apd .picker-list button:is([aria-selected='true'], :hover:not(:disabled)) {
+.apd .picker-list button:is([aria-selected='true'], :hover:not(:disabled)),
+.apd .rt-menu button:is([aria-current='true'], :hover:not(:disabled)) {
   background: var(--chosen);
   color: var(--ink);
 }
@@ -1118,24 +1165,55 @@
 }
 .apd .prefs-confirm {
   margin: auto;
-  width: min(400px, calc(100vw - 32px));
-  padding: 20px;
-  border: 1px solid var(--line);
+  width: min(380px, calc(100vw - 32px));
+  padding: 22px 24px 20px;
+  border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 14px;
   color: var(--ink);
-  background: var(--dsw-alias-bg-overlay);
+  background: var(--paper);
+  font: inherit;
+  box-shadow:
+    0 12px 42px rgb(0 0 0 / 14%),
+    0 2px 6px rgb(0 0 0 / 5%);
 }
 .apd .prefs-confirm::backdrop {
-  background: rgb(0 0 0 / 32%);
+  background: rgb(15 18 25 / 24%);
+}
+.apd .prefs-confirm > strong {
+  font-size: 16px;
+  font-weight: 600;
 }
 .apd .prefs-confirm p {
-  margin: 10px 0 20px;
-  line-height: 1.65;
+  margin: 8px 0 22px;
+  font-size: 13px;
+  line-height: 1.7;
 }
 .apd .prefs-confirm > div {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+.apd .prefs-confirm button {
+  min-width: 68px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.apd .prefs-confirm button:first-child {
+  color: var(--ink);
+  background: var(--chosen);
+}
+.apd .prefs-confirm button:first-child:hover {
+  background: color-mix(in srgb, var(--ink) 11%, var(--paper));
+}
+.apd .prefs-confirm button.confirm-action {
+  color: var(--dsw-alias-bg-base);
+  background: var(--blue);
+}
+.apd .prefs-confirm button.confirm-action:hover:not(:disabled) {
+  color: var(--dsw-alias-bg-base);
+  background: color-mix(in srgb, var(--blue) 88%, var(--ink));
 }
 .apd .timeout-field {
   display: flex;

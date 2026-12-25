@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.2.0 · JSON Inspector
+
+**Inspect deeper. Copy faster.**
+
+![JSON Inspector](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.2.0/docs/screenshots/json.png)
+
+- Copy JSON values, keys, pairs and paths directly from formatted responses. Keep large integers, trailing zeros and entire folded objects intact.
+- Navigate fields with the keyboard, open the menu with Shift+F10 and copy with Enter.
+- Collapse client-managed headers, keep table headers visible and remember the request/response split. Refined menus and confirmation dialogs.
+
+- 在格式化响应中直接复制值、字段名、键值对和 JSON Path。保留长整数、小数末尾的零和折叠对象的完整内容。
+- 用方向键浏览字段，Shift+F10 打开菜单，Enter 复制。
+- 默认折叠系统托管请求头，优化表头吸顶、菜单和确认弹窗，自动记住请求区与响应区的分隔比例。
+
 ## 1.1.0 · Multi-request tabs / 多请求标签页
 
 - Open up to 10 independent tabs and run up to 5 requests at once. Rename, reorder, duplicate without recognized sensitive headers, and undo a close for five seconds.

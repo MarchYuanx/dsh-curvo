@@ -193,7 +193,7 @@ function Settings({
           button('dismissAction', () => dialog.current.close()),
           button(action === 'clearLocal' ? 'clearAction' : 'reset', applyAction, {
             disabled: busy || working,
-            className: 'danger',
+            className: action === 'clearLocal' ? 'danger' : 'confirm-action',
           }),
         ),
       ),

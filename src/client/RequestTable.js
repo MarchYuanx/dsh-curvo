@@ -1,7 +1,7 @@
 import { createElement as h } from 'react'
 import { enabled, sensitive, withParams, copyPair, typeOf } from './request.js'
 import { isManaged } from '../shared/curl.js'
-function RequestTable({ t, name, f, change, busy, store, masked, button }) {
+function RequestTable({ t, name, f, change, busy, store, masked, button, visible, setEditingKey }) {
   const rows = f[name]
   const update = (next) =>
     change(name === 'query' ? { query: next, url: withParams(f.url, next) } : { headers: next })
@@ -22,6 +22,8 @@ function RequestTable({ t, name, f, change, busy, store, masked, button }) {
     })
   const trs = rows.map((pair, i) => {
     const managed = name === 'headers' && isManaged(pair[0])
+    // Keep original indices so editing or deleting a visible row never targets a hidden one.
+    if (managed && !visible[i]) return null
     function field(j) {
       const label = t(j ? 'value' : 'key')
       return h(
@@ -36,6 +38,8 @@ function RequestTable({ t, name, f, change, busy, store, masked, button }) {
           readOnly: managed && j === 1,
           placeholder: label,
           'aria-label': label + ' ' + (i + 1),
+          onFocus: name === 'headers' && j === 0 ? () => setEditingKey(i) : undefined,
+          onBlur: name === 'headers' && j === 0 ? () => setEditingKey(null) : undefined,
           onChange: (e) => {
             const next = rows.slice()
             next[i] = copyPair(pair, pair.slice())
@@ -43,7 +47,6 @@ function RequestTable({ t, name, f, change, busy, store, masked, button }) {
             update(next)
           },
         }),
-        managed && j === 1 && h('small', null, t('managed')),
       )
     }
     const box = check(
@@ -54,7 +57,11 @@ function RequestTable({ t, name, f, change, busy, store, masked, button }) {
     )
     return h(
       'tr',
-      { key: i, className: managed ? 'managed' : enabled(pair) ? '' : 'off' },
+      {
+        key: i,
+        title: managed ? t('managed') : undefined,
+        className: managed ? 'managed' : enabled(pair) ? '' : 'off',
+      },
       h('td', null, box),
       field(0),
       field(1),

@@ -2,6 +2,8 @@
   <img src="./docs/curvo-banner.svg" width="100%" alt="Curvo — 发出请求，接收响应，化繁为简。">
 </p>
 <p align="center">
+  <a href="https://www.npmjs.com/package/dsh-plugin-curvo"><img src="https://img.shields.io/npm/v/dsh-plugin-curvo" alt="npm 最新版本"></a>
+  <a href="https://www.npmjs.com/package/dsh-plugin-curvo#downloads"><img src="https://img.shields.io/badge/downloads-view%20on%20npm-475569" alt="在 npm 查看下载统计"></a>
   <a href="https://github.com/MarchYuanx/dsh-curvo/actions/workflows/ci.yml"><img src="https://github.com/MarchYuanx/dsh-curvo/actions/workflows/ci.yml/badge.svg?branch=main" alt="Curvo 主分支检查状态"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/github/license/MarchYuanx/dsh-curvo" alt="MIT 许可"></a>
   <a href="https://github.com/MarchYuanx/dsh-curvo/stargazers"><img src="https://img.shields.io/github/stars/MarchYuanx/dsh-curvo?style=flat" alt="GitHub 星标数"></a>
@@ -18,7 +20,19 @@ Curvo 是一款在 **DeepSeek Harness** 侧栏里使用的轻量级 API 调试�
 
 ## 安装
 
-目前可通过 DeepSeek Harness 的本地目录安装。Curvo 的开发环境使用 DSH `0.3.0-rc.5`。
+### 通过 npm 安装（推荐）
+
+在 DeepSeek Harness 中打开 **插件 → 添加插件**，输入以下 [npm 包名](https://www.npmjs.com/package/dsh-plugin-curvo) 安装：
+
+```text
+dsh-plugin-curvo
+```
+
+如需指定首个正式版本，输入 `dsh-plugin-curvo@1.0.0`。安装后从侧栏打开 **Curvo**。仅在项目目录中运行 `npm install` 不会将插件注册到 Harness。
+
+### 从本地目录安装
+
+如果你想参与开发，或安装界面只支持本地目录，可以使用以下方式。Curvo 的开发环境使用 DSH `0.3.0-rc.5`。
 
 1. 下载仓库 ZIP 并解压，或使用 Git 克隆：
 

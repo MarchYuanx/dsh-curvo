@@ -2,6 +2,8 @@
   <img src="./docs/curvo-banner.svg" width="100%" alt="Curvo — Send. Receive. Simplify.">
 </p>
 <p align="center">
+  <a href="https://www.npmjs.com/package/dsh-plugin-curvo"><img src="https://img.shields.io/npm/v/dsh-plugin-curvo" alt="Latest npm version"></a>
+  <a href="https://www.npmjs.com/package/dsh-plugin-curvo#downloads"><img src="https://img.shields.io/badge/downloads-view%20on%20npm-475569" alt="View download statistics on npm"></a>
   <a href="https://github.com/MarchYuanx/dsh-curvo/actions/workflows/ci.yml"><img src="https://github.com/MarchYuanx/dsh-curvo/actions/workflows/ci.yml/badge.svg?branch=main" alt="Curvo checks on main"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/github/license/MarchYuanx/dsh-curvo" alt="MIT License"></a>
   <a href="https://github.com/MarchYuanx/dsh-curvo/stargazers"><img src="https://img.shields.io/github/stars/MarchYuanx/dsh-curvo?style=flat" alt="GitHub stars"></a>
@@ -18,7 +20,19 @@ Curvo keeps the **request you're editing** separate from the **last response you
 
 ## Install
 
-Use the local directory installer in DeepSeek Harness. This project was developed against DSH `0.3.0-rc.5`.
+### From npm (recommended)
+
+In DeepSeek Harness, open **Plugins → Add plugin** and install the [npm package](https://www.npmjs.com/package/dsh-plugin-curvo) by name:
+
+```text
+dsh-plugin-curvo
+```
+
+To pin the first release, use `dsh-plugin-curvo@1.0.0`. Open **Curvo** in the sidebar after installation. Installing the package with `npm install` in a project alone won't register it with Harness.
+
+### From a local directory
+
+Use this option for development or if your installer only accepts a local directory. Curvo was developed against DSH `0.3.0-rc.5`.
 
 1. Download and extract the repository ZIP, or clone it:
 

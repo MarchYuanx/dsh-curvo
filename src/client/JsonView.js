@@ -1,4 +1,4 @@
-import { createElement as h, useState, useRef, useMemo, useEffect } from 'react'
+import { createElement as h, useState, useRef, useMemo, useEffect, useLayoutEffect } from 'react'
 import {
   indexJson,
   visibleRows,
@@ -34,21 +34,56 @@ function highlight(line, ranges = []) {
     return kind ? h('span', { className: 'tok-' + kind, key: i }, parts) : parts
   })
 }
-function JsonView({ pretty, t, wrap, toolbar }) {
+function JsonView({ pretty, t, wrap, toolbar, ui }) {
   const model = useMemo(() => indexJson(pretty), [pretty])
-  const [closed, setClosed] = useState(new Set()),
-    [limit, setLimit] = useState(600)
-  const [searching, setSearching] = useState(false),
-    [term, setTerm] = useState(''),
-    [index, setIndex] = useState(0)
-  const [earlier, setEarlier] = useState(0),
-    [extra, setExtra] = useState(0)
+  const initial = useRef(ui?.json).current
+  const [closed, setClosed] = useState(() => initial?.closed ?? new Set()),
+    [limit, setLimit] = useState(initial?.limit ?? 600)
+  const [searching, setSearching] = useState(initial?.searching ?? false),
+    [term, setTerm] = useState(initial?.term ?? ''),
+    [index, setIndex] = useState(initial?.index ?? 0)
+  const [earlier, setEarlier] = useState(initial?.earlier ?? 0),
+    [extra, setExtra] = useState(initial?.extra ?? 0)
   const tree = useRef(),
     input = useRef(),
     findButton = useRef()
   const debounce = useRef(),
-    composing = useRef(false)
+    composing = useRef(false),
+    focusSearch = useRef(false)
+  // Store only the reading position, never a second copy of the response or its index.
+  useLayoutEffect(() => {
+    if (ui) ui.json = { closed, limit, searching, term, index, earlier, extra }
+  }, [ui, closed, limit, searching, term, index, earlier, extra])
+  useLayoutEffect(() => {
+    const box = tree.current
+    if (!ui) return
+    if (initial) {
+      box.scrollTop = initial.top ?? 0
+      box.scrollLeft = initial.left ?? 0
+    }
+    return () => {
+      const saved = ui.json
+      if (!saved) return
+      saved.top = box.scrollTop
+      saved.left = box.scrollLeft
+      // A tab switch can happen before the search debounce fires.
+      const typed = input.current?.value
+      if (saved.searching && typed !== undefined && typed !== saved.term) {
+        Object.assign(saved, { term: typed, index: 0, earlier: 0, extra: 0, locate: true })
+      }
+    }
+  }, [ui, initial])
   useEffect(() => () => clearTimeout(debounce.current), [])
+  function openSearch() {
+    focusSearch.current = !input.current
+    setSearching(true)
+    input.current?.focus()
+    input.current?.select()
+  }
+  useLayoutEffect(() => {
+    if (searching && focusSearch.current) input.current?.focus()
+    focusSearch.current = false
+  }, [searching])
   function commit(value) {
     clearTimeout(debounce.current)
     setTerm(value)
@@ -90,13 +125,11 @@ function JsonView({ pretty, t, wrap, toolbar }) {
   useEffect(() => {
     const panel = tree.current.closest('.apd')
     function keydown(e) {
-      if (e.isComposing || e.defaultPrevented) return
+      if (e.isComposing || e.defaultPrevented || tree.current?.closest('[inert]')) return
       if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'f') {
         e.preventDefault()
         e.stopPropagation()
-        setSearching(true)
-        input.current?.focus()
-        input.current?.select()
+        openSearch()
       } else if (e.key === 'Escape' && input.current) {
         e.preventDefault()
         e.stopPropagation()
@@ -106,7 +139,12 @@ function JsonView({ pretty, t, wrap, toolbar }) {
     panel?.addEventListener('keydown', keydown, true)
     return () => panel?.removeEventListener('keydown', keydown, true)
   }, [])
+  const restored = useRef(!!initial && !initial.locate)
   useEffect(() => {
+    if (restored.current) {
+      restored.current = false
+      return
+    }
     if (line < 0) return
     const box = tree.current,
       mark = box.querySelector('mark.current')
@@ -122,7 +160,10 @@ function JsonView({ pretty, t, wrap, toolbar }) {
     else next.add(i)
     setClosed(next)
   }
+  let remaining = 2048
   const render = ({ i, folded, end }) => {
+    const ranges = findRanges(model.lines[i], search, i, index, i === line ? 256 : remaining)
+    if (i !== line) remaining -= ranges.length
     const title = t(folded ? 'open' : 'fold') + ' · ' + (i + 1)
     return h(
       'div',
@@ -146,7 +187,7 @@ function JsonView({ pretty, t, wrap, toolbar }) {
       h(
         'span',
         { className: 'code' },
-        highlight(model.lines[i], findRanges(model.lines[i], search, i, index)),
+        highlight(model.lines[i], ranges),
         folded &&
           h(
             'button',
@@ -159,7 +200,7 @@ function JsonView({ pretty, t, wrap, toolbar }) {
   }
   return [
     toolbar(
-      action(t, 'findJson', () => (searching ? dismiss() : setSearching(true)), {
+      action(t, 'findJson', () => (searching ? dismiss() : openSearch()), {
         ref: findButton,
         'aria-pressed': searching,
         title: '⌘ / Ctrl + F',
@@ -181,7 +222,7 @@ function JsonView({ pretty, t, wrap, toolbar }) {
           { key: 'find', className: 'json-find', role: 'search' },
           h('input', {
             ref: input,
-            autoFocus: true,
+            defaultValue: term,
             autoComplete: 'off',
             spellCheck: false,
             'aria-label': t('findJson'),

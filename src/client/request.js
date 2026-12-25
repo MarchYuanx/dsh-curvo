@@ -76,6 +76,7 @@ function withParams(url, params) {
         parts.push(raw)
         continue
       }
+      if (!k && !v) continue
       const name = key === k ? raw.split('=', 1)[0] : encodeURIComponent(k)
       if (eq < 0 && !v) {
         parts.push(name)
@@ -96,7 +97,7 @@ function decode(text) {
       method: r.method,
       url,
       query: pairs(url),
-      headers: [...r.headers, ...r.managed, ...(r.suppressType ? [['Content-Type', '', false]] : [])],
+      headers: r.headerRows,
       body: r.body ?? '',
       explicit: r.body === '',
       follow: r.follow,

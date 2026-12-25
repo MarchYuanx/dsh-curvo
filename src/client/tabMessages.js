@@ -1,0 +1,17 @@
+export const tabMessages = {
+  rtTabs: ['请求标签页', 'Request tabs'],
+  rtNew: ['新建请求', 'New request'],
+  rtLimit: ['最多打开 10 个标签页，请先关闭一个。', 'Close a tab first. The limit is 10.'],
+  rtList: ['所有标签页', 'All tabs'],
+  rtActions: ['标签页操作', 'Tab actions'],
+  rtDuplicate: ['复制请求', 'Duplicate request'],
+  rtRename: ['重命名', 'Rename'],
+  rtAutomatic: ['留空恢复自动命名', 'Leave blank for automatic naming'],
+  rtClose: ['关闭标签页', 'Close tab'],
+  rtOthers: ['关闭其他标签页', 'Close other tabs'],
+  rtRight: ['关闭右侧标签页', 'Close tabs to the right'],
+  rtCopy: ['复制 cURL', 'Copy cURL'],
+  rtBusy: ['请求中', 'Sending'],
+  rtSuccess: ['收到响应', 'Response received'],
+  rtError: ['请求异常', 'Request failed'],
+}

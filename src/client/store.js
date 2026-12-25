@@ -15,17 +15,17 @@ import { exportStem } from './download.js'
 import { format } from './json.js'
 import { isManaged } from '../shared/curl.js'
 import { DEFAULT_TIMEOUT, timeoutSeconds, validTimeout } from '../shared/timeout.js'
-async function vault(action, ref, headers) {
+async function vault(action, ref, headers, tabId = 'primary') {
   const r = await fetch('/curvo/send', {
     method: 'POST',
     headers: { 'X-Curvo': 'send', 'X-Curvo-Operation': 'vault' },
-    body: JSON.stringify({ action, ref, headers }),
+    body: JSON.stringify({ action, ref, headers, tabId }),
     signal: AbortSignal.timeout(8000),
   })
   if (!r.ok) throw Error('storage')
   return r.json()
 }
-function latest(storage, transfer = vault) {
+function latest(storage, transfer = vault, canPersist = () => true) {
   const key = 'dsh.curvo.request.v2',
     responseKey = 'dsh.curvo.response.v2',
     previous = 'dsh.curvo.latest.v1',
@@ -67,7 +67,7 @@ function latest(storage, transfer = vault) {
   }
   function persistResponse() {
     const db = storage(),
-      result = prefs.responses ? state.result : null
+      result = canPersist() && prefs.responses ? state.result : null
     if (!result) {
       db.removeItem(responseKey)
       storedResult = null
@@ -96,7 +96,7 @@ function latest(storage, transfer = vault) {
     const { text, form } = draft
     const parsed = decode(text),
       f = form || parsed
-    const keep = prefs.remember && !clear
+    const keep = canPersist() && prefs.remember && !clear
     if (keep && (!text.trim() || parsed.issue)) {
       if (!prefs.secrets && ref) {
         sync('clear', ref)
@@ -115,6 +115,10 @@ function latest(storage, transfer = vault) {
           : ''
     const nextRef = hidden.length && prefs.secrets ? ref || crypto.randomUUID() : null
     const record = { text: clean, ref: nextRef, excluded: !!hidden.length && !nextRef }
+    if (nextRef)
+      record.secretPositions = f.headers
+        .filter((row) => enabled(row) || !sensitive(row[0]))
+        .flatMap(([name], i) => (sensitive(name) ? [i] : []))
     if (keep) {
       record.offQuery = inactiveRows(f.query)
       record.offHeaders = inactiveRows(f.headers.filter(([k]) => !sensitive(k)))
@@ -165,6 +169,9 @@ function latest(storage, transfer = vault) {
     const output = JSON.parse(storage().getItem(responseKey) || 'null') || item?.result
     if (prefs.responses && typeof output?.raw === 'string' && typeof output.headers === 'string') {
       state.result = output
+      // Draft and response restore independently. Never imply a restored HTTP
+      // status belongs to the current draft or persist extra request metadata.
+      state.previousResponse = true
       if (!old) storedResult = output
     }
     if (item && typeof item.text === 'string') {
@@ -196,7 +203,11 @@ function latest(storage, transfer = vault) {
             if (!alive) return
             const f = state.form || decode(state.text)
             if (f.issue) throw Error('invalid')
-            f.headers.push(...headers)
+            headers.forEach((row, i) => {
+              const pos = item.secretPositions?.[i]
+              if (Number.isInteger(pos) && pos >= 0) f.headers.splice(pos, 0, row)
+              else f.headers.push(row)
+            })
             state = { ...state, form: f, text: encode(f) }
           })
           .catch(() => {
@@ -213,7 +224,9 @@ function latest(storage, transfer = vault) {
     state.failed = true
   }
   function save(text, result = null, error = '', busy = false, form = state.form, clear = false) {
-    state = { text, result, error, busy, failed: false, form, prefs }
+    const previousResponse =
+      !!result && result === state.result && (state.previousResponse || !!error || busy)
+    state = { text, result, previousResponse, error, busy, failed: false, form, prefs }
     try {
       persist(clear)
     } catch {
@@ -224,7 +237,14 @@ function latest(storage, transfer = vault) {
   function edit(text, form) {
     if (pending) return
     const valid = prefs.remember && !!text.trim() && !decode(text).issue
-    state = { ...state, text, form: form || null, memory: !valid, saving: valid }
+    state = {
+      ...state,
+      previousResponse: !!state.result,
+      text,
+      form: form || null,
+      memory: !valid,
+      saving: valid,
+    }
     if (valid) {
       cancelWrite()
       scheduled = { text, form }
@@ -241,6 +261,26 @@ function latest(storage, transfer = vault) {
       return () => listeners.delete(fn)
     },
     read: () => state,
+    restoreSnapshot(snapshot) {
+      if (pending) return
+      state = {
+        ...state,
+        result: snapshot.result,
+        previousResponse: snapshot.previousResponse || snapshot.busy,
+      }
+      save(snapshot.text, snapshot.result, snapshot.error, false, snapshot.form || null)
+    },
+    refreshStorage() {
+      storedResult = null
+      save(state.text, state.result, state.error, state.busy)
+    },
+    discard() {
+      pending?.abort()
+      pending = null
+      save('', null, '', false, null, true)
+      alive = false
+      listeners.clear()
+    },
     flush,
     settled: () => {
       flush()
@@ -305,13 +345,13 @@ function latest(storage, transfer = vault) {
     start() {
       if (pending || !state.text.trim()) return
       pending = new AbortController()
-      save(state.text, null, '', true)
+      save(state.text, state.result, '', true)
       return pending
     },
     finish(ac, result, error) {
       if (ac !== pending) return
       pending = null
-      save(state.text, result, error)
+      save(state.text, result ?? state.result, error)
     },
     cancel() {
       pending?.abort()
@@ -326,4 +366,4 @@ function latest(storage, transfer = vault) {
   }
 }
 
-export { latest }
+export { latest, vault }

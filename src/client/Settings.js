@@ -1,5 +1,5 @@
-import { createElement as h, useState } from 'react'
-import { DEFAULT_TIMEOUT, MAX_TIMEOUT, validTimeout } from '../shared/timeout.js'
+import { createElement as h, useState, useRef } from 'react'
+import { MAX_TIMEOUT, validTimeout } from '../shared/timeout.js'
 import { Icon } from './controls.js'
 import css from './main.css'
 function Settings({
@@ -15,67 +15,46 @@ function Settings({
   warn,
   setSettings,
   setReveal,
+  available,
 }) {
   const [seconds, setSeconds] = useState(String(prefs.timeout))
-  const [expanded, setExpanded] = useState(null)
-  function info(label, id, hint) {
-    return h(
-      'span',
-      { className: 'info-wrap' },
-      h(
-        'button',
-        {
-          type: 'button',
-          className: 'setting-info',
-          'aria-label': `${label} · ${t('info')}`,
-          'aria-controls': id,
-          'aria-expanded': expanded === id,
-          onClick: () => setExpanded(expanded === id ? null : id),
-        },
-        h(
-          'svg',
-          {
-            width: 15,
-            height: 15,
-            viewBox: '0 0 20 20',
-            fill: 'none',
-            stroke: 'currentColor',
-            strokeWidth: 1.6,
-            'aria-hidden': true,
-          },
-          h('circle', { cx: 10, cy: 10, r: 8 }),
-          h('path', { d: 'M10 9.5v4M10 6.5v.1', strokeLinecap: 'round' }),
-        ),
-      ),
-      h(
-        'span',
-        {
-          id,
-          hidden: expanded !== id,
-          className: 'inline-hint',
-          tabIndex: 0,
-        },
-        hint,
-      ),
-    )
+  const dialog = useRef(null)
+  const [action, setAction] = useState(null)
+  const [working, setWorking] = useState(false)
+  function confirmAction(key) {
+    warn('')
+    setAction(key)
+    dialog.current.showModal()
   }
-  function fieldTitle(label, hint, id) {
-    return h('div', { className: 'setting-title' }, h('strong', null, label), info(label, id, hint))
+  function fieldTitle(label) {
+    return h('div', { className: 'setting-title' }, h('strong', null, label))
   }
   function close() {
     setSettings(false)
     warn('')
   }
-  async function resetSettings() {
+  async function applyAction() {
+    if (busy || working) return
+    dialog.current.close()
+    setWorking(true)
     warn('')
     setReveal(false)
-    store.reset()
-    setSeconds(String(DEFAULT_TIMEOUT))
-    await store.settled()
-    if (!store.read().failed) warn('resetDone')
+    try {
+      if (action === 'clearLocal') {
+        warn((await store.clearLocal()) ? 'clearDone' : 'clearFailed')
+      } else {
+        store.reset()
+        await store.settled()
+        setSeconds(String(store.read().prefs.timeout))
+        warn(store.read().failed ? 'failed' : 'resetDone')
+      }
+    } finally {
+      setWorking(false)
+    }
   }
   function setting(k) {
-    const disabled = busy || (k === 'secrets' && !prefs.remember)
+    const disabled =
+      working || busy || (k === 'secrets' && !prefs.remember) || (k === 'restoreTabs' && !available)
     return h(
       'div',
       { key: k, className: 'setting' },
@@ -124,10 +103,8 @@ function Settings({
       'data-scheme': scheme,
       onKeyDown: (e) => {
         if (e.key === 'Escape') {
-          if (expanded) {
-            if (e.target.id === expanded) e.target.previousElementSibling?.focus()
-            setExpanded(null)
-          } else close()
+          if (dialog.current?.open || working) return
+          close()
         }
       },
     },
@@ -138,9 +115,12 @@ function Settings({
       h(
         'header',
         null,
-        button('back', close, { autoFocus: true }, '← ' + t('back')),
+        button('back', close, { autoFocus: true, disabled: working }, '← ' + t('back')),
         space,
-        button('reset', resetSettings, { disabled: busy, title: t('resetHint') }),
+        button('reset', () => confirmAction('reset'), {
+          disabled: busy || working,
+          title: t('resetHint'),
+        }),
       ),
       h('h1', null, t('networkSettings')),
       h(
@@ -149,7 +129,7 @@ function Settings({
         h(
           'div',
           { className: 'setting' },
-          fieldTitle(t('timeoutLabel'), t('timeoutHint'), 'curvo-timeout-hint'),
+          fieldTitle(t('timeoutLabel')),
           h(
             'label',
             { className: 'timeout-field' },
@@ -159,9 +139,8 @@ function Settings({
               max: MAX_TIMEOUT,
               step: 1,
               value: seconds,
-              disabled: busy,
+              disabled: busy || working,
               'aria-label': t('timeoutLabel'),
-              'aria-describedby': 'curvo-timeout-hint',
               'aria-invalid': !validTimeout(Number(seconds)),
               onChange: (e) => {
                 setSeconds(e.target.value)
@@ -180,15 +159,62 @@ function Settings({
           ),
         ),
       ),
+      h('h1', null, t('localStorage')),
+      h(
+        'section',
+        null,
+        ...['restoreTabs', 'remember', 'responses', 'secrets'].map(setting),
+        h(
+          'div',
+          { className: 'setting' },
+          fieldTitle(t('clearLocal')),
+          button('clearAction', () => confirmAction('clearLocal'), {
+            className: 'danger',
+            disabled: busy || working || !available,
+            'aria-label': t('clearLocal'),
+          }),
+        ),
+      ),
       h('h1', null, t('privacy')),
-      h('section', null, ...['remember', 'responses', 'secrets', 'mask', 'maskCurl'].map(setting)),
+      h('section', null, ...['mask', 'maskCurl'].map(setting)),
+      h(
+        'dialog',
+        {
+          ref: dialog,
+          className: 'prefs-confirm',
+          'aria-labelledby': 'curvo-confirm-title',
+          'aria-describedby': 'curvo-confirm-detail',
+        },
+        h('strong', { id: 'curvo-confirm-title' }, action && t(action)),
+        h('p', { id: 'curvo-confirm-detail' }, action && t(action + 'Hint')),
+        h(
+          'div',
+          null,
+          button('dismissAction', () => dialog.current.close()),
+          button(action === 'clearLocal' ? 'clearAction' : 'reset', applyAction, {
+            disabled: busy || working,
+            className: 'danger',
+          }),
+        ),
+      ),
       h(
         'footer',
         null,
         h(
           'span',
-          { role: 'status', className: failed ? 'bad' : 'good' },
-          failed ? t('failed') : note ? t(note) : '',
+          {
+            role: 'status',
+            className: failed || note === 'clearFailed' || note === 'failed' ? 'bad' : 'good',
+          },
+          working
+            ? t('applying')
+            : note === 'clearFailed'
+              ? t(note)
+              : failed
+                ? t('failed')
+                : note
+                  ? t(note)
+                  : '',
         ),
         space,
         h(

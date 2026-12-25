@@ -1,8 +1,12 @@
 import { createElement as h, useState, useRef } from 'react'
 const clampSplit = (n) => Math.min(72, Math.max(18, n))
-function Split({ t, full, children }) {
-  const [part, setPart] = useState(40),
+function Split({ t, full, children, shared }) {
+  const [part, updatePart] = useState(() => clampSplit(shared?.part ?? 40)),
     drag = useRef(null)
+  function setPart(next) {
+    if (shared) shared.part = next
+    updatePart(next)
+  }
   const handle = h('div', {
     role: 'separator',
     tabIndex: 0,

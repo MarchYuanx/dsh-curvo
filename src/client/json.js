@@ -75,12 +75,19 @@ function findJson(model, query) {
   if (!query) return null
   const re = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu')
   const counts = new Uint32Array(model.lines.length + 1)
+  const checkpoints = new Map()
   for (let i = 0; i < model.lines.length; i++) {
     let n = counts[i]
-    while (re.test(model.lines[i])) n++
+    while (re.test(model.lines[i])) {
+      n++
+      if ((n - counts[i]) % 128 === 0) {
+        if (!checkpoints.has(i)) checkpoints.set(i, [0])
+        checkpoints.get(i).push(re.lastIndex)
+      }
+    }
     counts[i + 1] = n
   }
-  return { counts, re, total: counts[counts.length - 1] }
+  return { counts, re, checkpoints, total: counts[counts.length - 1] }
 }
 function findLine(search, index) {
   if (!search?.total) return -1
@@ -99,13 +106,24 @@ function findStep(index, direction, total) {
 function findWindow(line, length) {
   return line < 600 ? 0 : Math.min(line - 200, Math.max(0, length - 600))
 }
-function findRanges(line, search, row, index) {
+function findRanges(line, search, row, index, budget = 256) {
   if (!search || search.counts[row] === search.counts[row + 1]) return []
   const ranges = []
-  let ordinal = search.counts[row],
+  const begin = search.counts[row],
+    end = search.counts[row + 1]
+  const selected = index >= begin && index < end
+  if (!selected && budget <= 0) return []
+  const size = Math.max(1, Math.min(256, budget))
+  const start = selected ? Math.max(begin, Math.min(index - Math.floor(size / 2), end - size)) : begin
+  const block = Math.floor((start - begin) / 128)
+  let ordinal = begin + block * 128,
     match
-  search.re.lastIndex = 0
-  while ((match = search.re.exec(line))) {
+  search.re.lastIndex = search.checkpoints.get(row)?.[block] ?? 0
+  while (ordinal < start + size && (match = search.re.exec(line))) {
+    if (ordinal < start) {
+      ordinal++
+      continue
+    }
     const current = ordinal++ === index,
       last = ranges[ranges.length - 1]
     if (!current && last && !last.current && match.index === last.end) last.end = search.re.lastIndex

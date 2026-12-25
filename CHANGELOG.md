@@ -1,6 +1,16 @@
 # Changelog
 
-[English](#english) · [简体中文](#简体中文)
+## 1.1.0 · Multi-request tabs / 多请求标签页
+
+- Open up to 10 independent tabs and run up to 5 requests at once. Rename, reorder, duplicate without recognized sensitive headers, and undo a close for five seconds.
+- Open tabs are restored by default. Request and response retention are separate; see [privacy notes](PRIVACY.md).
+- Keep the previous response on timeout, network failure or cancellation. Label restored results and preserve JSON reading state across tab switches.
+- Preserve duplicate header rows in the editor and quoted CRLF in cURL. Bound JSON search highlights, omit cleared query rows and align binary download checks.
+
+- 最多打开 10 个独立标签页，同时发送 5 个请求。支持重命名、拖拽排序、复制时排除已识别的敏感请求头，以及关闭后 5 秒内撤销。
+- 默认恢复上次打开的标签页。请求和响应仍可分别控制，详见[隐私说明](PRIVACY.md)。
+- 超时、网络失败或取消后保留前一次响应；标注恢复的结果，切换标签时保留 JSON 阅读状态。
+- 编辑器保留重复请求头，cURL 解析保留引号中的 CRLF。限制 JSON 搜索高亮数量，排除清空的查询参数，统一二进制下载判断。
 
 ## 1.0.0 · 2026-12-25
 

@@ -6,6 +6,12 @@ import { send, parse } from '../src/host/index.js'
 import { latest } from '../src/client/store.js'
 import { decode, encode, withParams, typeOf, typedHeaders } from '../src/client/request.js'
 
+test('clearing an edited query row omits it without rewriting untouched empty fields', () => {
+  const f = decode("curl 'https://example.test/?q=abc&flag&=&x=1#part'")
+  for (const row of f.query.slice(0, 2)) row[0] = row[1] = ''
+  assert.equal(withParams(f.url, f.query), 'https://example.test/?=&x=1#part')
+})
+
 test('duplicate params, disabled headers, restored rows and safe history', () => {
   const db = new Map(),
     storage = () => ({
@@ -27,7 +33,7 @@ test('duplicate params, disabled headers, restored rows and safe history', () =>
   assert(!JSON.stringify([...db]).includes('sample-only'))
   const restored = latest(storage).read().form
   assert.deepEqual(restored.query, f.query)
-  assert.deepEqual(restored.headers, [['x-test', 'demo', false]])
+  assert.deepEqual(restored.headers, [['X-Test', 'demo', false]])
   restored.query[0][2] = true
   assert.equal(withParams(f.url, restored.query), 'https://example.test/?a=1&a=2#section')
 })
@@ -54,7 +60,7 @@ test('editing headers and replacing or deleting the draft preserves the last res
     assert.deepEqual(latest(storage).read().result, result)
   }
   const ac = a.start()
-  assert.equal(a.read().result, null)
+  assert.equal(a.read().result, result)
   a.finish(ac, { ...result, status: 201 })
   assert.equal(a.read().result.status, 201)
   a.clear()
@@ -80,8 +86,8 @@ test('single and bulk toggles update the next request without clearing the last 
     assert.deepEqual(latest(storage).read().result, result)
     return parse(a.read().text)
   }
-  assert(!toggle('headers', false, 0).headers.has('x-other'))
-  assert.equal(toggle('headers', true, 0).headers.get('x-other'), 'ok')
+  assert(!toggle('headers', false, 0).headers.has('x-test'))
+  assert.equal(toggle('headers', true, 0).headers.get('x-test'), 'demo')
   assert.equal([...toggle('headers', false).headers].length, 0)
   assert.equal([...toggle('headers', true).headers].length, 2)
   assert.equal(toggle('query', false, 0).url.search, '?b=2')

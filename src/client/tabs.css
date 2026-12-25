@@ -1,0 +1,167 @@
+.apd .request-tabs {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 32px;
+  gap: 3px;
+}
+.apd .request-tabs .rt-list {
+  margin-left: auto;
+}
+.apd .rt-rail {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.apd .rt-rail::-webkit-scrollbar {
+  display: none;
+}
+.apd .rt-item {
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-width: 110px;
+  max-width: 180px;
+  position: relative;
+  padding: 0 4px 0 0;
+  user-select: none;
+  color: var(--dim);
+  border-radius: 7px;
+  transition: background-color var(--ease);
+}
+.apd .rt-item::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--line);
+  pointer-events: none;
+}
+.apd .rt-item.current {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 9%, var(--dsw-alias-bg-base));
+}
+.apd .rt-item:not(.current):hover {
+  background: color-mix(in srgb, var(--ink) 5%, var(--dsw-alias-bg-base));
+}
+.apd .rt-item.current::before,
+.apd .rt-item:has(+ .current)::before {
+  opacity: 0;
+}
+.apd .rt-item.target {
+  background: var(--tint);
+  outline: 1px dashed var(--blue);
+  outline-offset: -2px;
+}
+.apd .rt-item .rt-tab,
+.apd .rt-item .rt-tab:hover:not(:disabled) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 3px 0 10px;
+  color: inherit;
+  background: transparent;
+  font: 400 12px/1.5 system-ui;
+}
+.apd .rt-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  text-align: left;
+}
+.apd .request-tabs [data-verb] {
+  font-size: 11px;
+  font-weight: 600;
+  flex: none;
+}
+.apd .rt-item input {
+  width: 144px;
+  margin-left: 5px;
+  border-radius: 5px;
+  outline: 1px solid var(--blue);
+  outline-offset: -1px;
+  padding: 3px 6px;
+  font-size: 12px;
+}
+.apd .request-tabs .rt-tool,
+.apd .request-tabs .rt-close {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 28px;
+  height: 28px;
+  color: var(--dim);
+}
+.apd .request-tabs .rt-close {
+  width: 20px;
+  height: 20px;
+  opacity: 0;
+}
+.apd .rt-item:is(:hover, :focus-within, .current) .rt-close {
+  opacity: 1;
+}
+@media (hover: none) {
+  .apd .request-tabs .rt-close {
+    opacity: 1;
+  }
+}
+.apd .rt-status {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dsw-alias-state-success-primary);
+}
+.apd .rt-status.rtError {
+  background: var(--dsw-alias-state-error-primary);
+}
+.apd .rt-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 5px;
+  width: min(235px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 11px;
+  background: var(--dsw-alias-bg-overlay);
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--ink) 14%, transparent);
+  color: var(--ink);
+  font: inherit;
+}
+.apd .rt-menu button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 10px;
+  font-size: 13px;
+  min-height: 34px;
+}
+.apd .rt-menu button[aria-current='true'] {
+  background: var(--tint);
+}
+.apd .rt-menu button.rt-separate {
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+}
+.apd .rt-menu button:focus-visible {
+  outline-offset: -1px;
+  outline-width: 1px;
+}

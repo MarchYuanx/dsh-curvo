@@ -25,10 +25,10 @@ __export(index_exports, {
   default: () => index_default
 });
 module.exports = __toCommonJS(index_exports);
-var import_react10 = require("react");
+var import_react11 = require("react");
 
 // src/client/Panel.js
-var import_react9 = require("react");
+var import_react10 = require("react");
 
 // src/client/controls.js
 var import_react = require("react");
@@ -134,8 +134,8 @@ function words(s) {
     const c = s[i], next = s[i + 1];
     if (c === "\\" && q !== "'") {
       if (next === void 0) fail("syntax");
-      if (next === "\n") {
-        i++;
+      if (next === "\n" || next === "\r" && s[i + 2] === "\n") {
+        i += next === "\r" ? 2 : 1;
         continue;
       }
       if (!q || '"\\$`'.includes(next)) {
@@ -170,10 +170,17 @@ function words(s) {
   return out;
 }
 function parse(input) {
-  const a = words(input.trim().replace(/\r\n/g, "\n"));
+  const a = words(input.trim());
   if (a[0] !== "curl") fail("syntax");
   let url, method, follow = false, json = false, head = false;
-  const headers = new Headers(), data = [], managed = [];
+  const headers = new Headers(), data = [], managed = [], headerRows = [];
+  function setHeader(name, value) {
+    headers.set(name, value);
+    for (let j = headerRows.length - 1; j >= 0; j--) {
+      if (headerRows[j][0].toLowerCase() === name) headerRows.splice(j, 1);
+    }
+    headerRows.push([name, value]);
+  }
   for (let i = 1; i < a.length; i++) {
     let k = a[i], inline;
     if (/^--[^=]+=/.test(k)) {
@@ -188,7 +195,8 @@ function parse(input) {
     else if (k === "-H" || k === "--header") {
       const line = value(), n = line.indexOf(":");
       if (n < 1 || /[\r\n]/.test(line)) fail("header");
-      const key = line.slice(0, n).trim().toLowerCase();
+      const spelling = line.slice(0, n).trim(), key = spelling.toLowerCase();
+      headerRows.push([spelling, line.slice(n + 1).trim()]);
       if (isManaged(key)) {
         managed.push([key, line.slice(n + 1).trim()]);
         continue;
@@ -207,8 +215,8 @@ function parse(input) {
     } else if (k === "-b" || k === "--cookie") {
       const v = value();
       if (!v.includes("=")) fail("file");
-      headers.set("cookie", v);
-    } else if (k === "-A" || k === "--user-agent") headers.set("user-agent", value());
+      setHeader("cookie", v);
+    } else if (k === "-A" || k === "--user-agent") setHeader("user-agent", value());
     else if (k === "--location" || k === "-L") follow = true;
     else if (k === "--head" || k === "-I") head = true;
     else if (["--compressed", "--silent", "-s", "-sS", "-i", "--include", "--globoff", "-g"].includes(k))
@@ -230,14 +238,17 @@ function parse(input) {
   method ??= head ? "HEAD" : data.length ? "POST" : "GET";
   if (!methods.includes(method) || data.length && ["HEAD", "GET"].includes(method)) fail("method");
   const suppressType = headers.get("content-type") === "";
-  if (suppressType) headers.delete("content-type");
-  else if (data.length && !headers.has("content-type"))
-    headers.set("content-type", json ? "application/json" : "application/x-www-form-urlencoded");
-  if (json && !headers.has("accept")) headers.set("accept", "application/json");
+  if (suppressType) {
+    headers.delete("content-type");
+    headerRows.find(([k]) => k.toLowerCase() === "content-type").push(false);
+  } else if (data.length && !headers.has("content-type"))
+    setHeader("content-type", json ? "application/json" : "application/x-www-form-urlencoded");
+  if (json && !headers.has("accept")) setHeader("accept", "application/json");
   return {
     url,
     method,
     headers,
+    headerRows,
     managed,
     body: data.length ? data.join(json ? "" : "&") : void 0,
     follow,
@@ -328,6 +339,7 @@ function withParams(url, params) {
         parts.push(raw);
         continue;
       }
+      if (!k && !v) continue;
       const name = key === k ? raw.split("=", 1)[0] : encodeURIComponent(k);
       if (eq < 0 && !v) {
         parts.push(name);
@@ -347,7 +359,7 @@ function decode(text) {
       method: r.method,
       url,
       query: pairs(url),
-      headers: [...r.headers, ...r.managed, ...r.suppressType ? [["Content-Type", "", false]] : []],
+      headers: r.headerRows,
       body: r.body ?? "",
       explicit: r.body === "",
       follow: r.follow
@@ -428,12 +440,19 @@ function findJson(model, query) {
   if (!query) return null;
   const re = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
   const counts = new Uint32Array(model.lines.length + 1);
+  const checkpoints = /* @__PURE__ */ new Map();
   for (let i = 0; i < model.lines.length; i++) {
     let n = counts[i];
-    while (re.test(model.lines[i])) n++;
+    while (re.test(model.lines[i])) {
+      n++;
+      if ((n - counts[i]) % 128 === 0) {
+        if (!checkpoints.has(i)) checkpoints.set(i, [0]);
+        checkpoints.get(i).push(re.lastIndex);
+      }
+    }
     counts[i + 1] = n;
   }
-  return { counts, re, total: counts[counts.length - 1] };
+  return { counts, re, checkpoints, total: counts[counts.length - 1] };
 }
 function findLine(search, index) {
   if (!search?.total) return -1;
@@ -451,12 +470,22 @@ function findStep(index, direction, total) {
 function findWindow(line, length) {
   return line < 600 ? 0 : Math.min(line - 200, Math.max(0, length - 600));
 }
-function findRanges(line, search, row, index) {
+function findRanges(line, search, row, index, budget = 256) {
   if (!search || search.counts[row] === search.counts[row + 1]) return [];
   const ranges = [];
-  let ordinal = search.counts[row], match;
-  search.re.lastIndex = 0;
-  while (match = search.re.exec(line)) {
+  const begin = search.counts[row], end = search.counts[row + 1];
+  const selected = index >= begin && index < end;
+  if (!selected && budget <= 0) return [];
+  const size = Math.max(1, Math.min(256, budget));
+  const start = selected ? Math.max(begin, Math.min(index - Math.floor(size / 2), end - size)) : begin;
+  const block = Math.floor((start - begin) / 128);
+  let ordinal = begin + block * 128, match;
+  search.re.lastIndex = search.checkpoints.get(row)?.[block] ?? 0;
+  while (ordinal < start + size && (match = search.re.exec(line))) {
+    if (ordinal < start) {
+      ordinal++;
+      continue;
+    }
     const current = ordinal++ === index, last = ranges[ranges.length - 1];
     if (!current && last && !last.current && match.index === last.end) last.end = search.re.lastIndex;
     else ranges.push({ start: match.index, end: search.re.lastIndex, current });
@@ -475,10 +504,10 @@ function exportSpec(result, view) {
   if (!result) return {};
   if (view === "headers") return { ext: "txt", label: "saveHeaders" };
   if (result.truncated) return { blocked: "partial" };
-  if (view === "pretty") return { ext: "json", label: "savePretty" };
   const mime = (/^content-type:[ \t]*([^;\s]+)/im.exec(result.headers)?.[1] || "").toLowerCase();
   if (/^(image|audio|video|font)\//.test(mime) || /^application\/(octet-stream|pdf|zip|gzip|x-7z-compressed|wasm)$/.test(mime) || result.raw.includes("\0"))
     return { blocked: "binary" };
+  if (view === "pretty") return { ext: "json", label: "savePretty" };
   let ext = "txt";
   if (/[/+]json$/.test(mime) || /^\s*[\[{]/.test(result.raw)) {
     try {
@@ -724,8 +753,12 @@ function Picker({ t, value, disabled, onChange }) {
 // src/client/Split.js
 var import_react3 = require("react");
 var clampSplit = (n) => Math.min(72, Math.max(18, n));
-function Split({ t, full, children }) {
-  const [part, setPart] = (0, import_react3.useState)(40), drag = (0, import_react3.useRef)(null);
+function Split({ t, full, children, shared }) {
+  const [part, updatePart] = (0, import_react3.useState)(() => clampSplit(shared?.part ?? 40)), drag = (0, import_react3.useRef)(null);
+  function setPart(next) {
+    if (shared) shared.part = next;
+    updatePart(next);
+  }
   const handle = (0, import_react3.createElement)("div", {
     role: "separator",
     tabIndex: 0,
@@ -792,7 +825,7 @@ function timeoutSeconds(value) {
 }
 
 // src/client/main.css
-var main_default = ".apd .response-panel {\n  position: relative;\n}\n.apd .curvo-toast {\n  position: absolute;\n  right: 14px;\n  bottom: 14px;\n  z-index: 3;\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  width: max-content;\n  max-width: min(380px, calc(100% - 28px));\n  padding: 10px 15px 10px 11px;\n  border-radius: 12px;\n  border: 1px solid var(--line);\n  background: var(--dsw-alias-bg-overlay);\n  box-shadow:\n    0 2px 5px color-mix(in srgb, var(--ink) 5%, transparent),\n    0 8px 24px color-mix(in srgb, var(--ink) 10%, transparent);\n  pointer-events: none;\n}\n.apd .curvo-toast svg {\n  flex: none;\n  box-sizing: content-box;\n  padding: 5px;\n  border-radius: 50%;\n  background: color-mix(in srgb, currentColor 12%, transparent);\n}\n.apd .curvo-toast div {\n  min-width: 0;\n  color: var(--ink);\n  font-size: 13px;\n  font-weight: 500;\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n.apd .curvo-toast small {\n  display: block;\n  overflow: hidden;\n  white-space: nowrap;\n  text-overflow: ellipsis;\n  margin-top: 3px;\n  font-weight: 400;\n  font-variant-numeric: tabular-nums;\n}\n@keyframes curvo-notice {\n  from {\n    opacity: 0;\n    transform: translateY(5px);\n  }\n  to {\n    opacity: 1;\n    transform: translateY(0);\n  }\n}\n@media (prefers-reduced-motion: no-preference) {\n  .apd .curvo-toast {\n    animation: curvo-notice 150ms ease-out;\n  }\n}\n.apd .json-viewport {\n  position: relative;\n  display: flex;\n  flex: 1;\n  min-height: 0;\n  min-width: 0;\n}\n.apd .json-find {\n  position: absolute;\n  top: 10px;\n  right: 12px;\n  z-index: 2;\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) 94px repeat(3, 30px);\n  align-items: center;\n  gap: 2px;\n  width: 408px;\n  max-width: calc(100% - 24px);\n  padding: 6px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 10px;\n  background: var(--dsw-alias-bg-overlay);\n  --lift: 0 4px 16px color-mix(in srgb, var(--ink) 10%, transparent);\n  box-shadow: var(--lift);\n  transition:\n    border-color var(--ease),\n    box-shadow var(--ease);\n}\n.apd .json-find:focus-within {\n  border-color: var(--focus);\n  box-shadow:\n    0 0 0 3px var(--halo),\n    var(--lift);\n}\n.apd .json-find {\n  background: var(--dsw-alias-bg-layer-2);\n}\n.apd .json-find input {\n  width: 100%;\n  min-width: 0;\n  height: 30px;\n  padding: 5px 10px;\n  font: 13px/1.5 var(--mono);\n  background: var(--dsw-alias-bg-base);\n  border: 0;\n  border-radius: 6px;\n}\n.apd[data-scheme='light'] .json-find input {\n  background: white;\n}\n.apd .json-find input:focus {\n  outline: none;\n  box-shadow: none;\n}\n.apd .json-find small {\n  font: 11px var(--mono);\n  text-align: center;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  border-right: 1px solid var(--line);\n  line-height: 20px;\n}\n.apd .tree mark {\n  color: inherit;\n  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 32%, transparent);\n  border-radius: 2px;\n}\n.apd .tree mark.current {\n  color: var(--dsw-alias-bg-base);\n  background: var(--blue);\n  outline: 1px solid var(--blue);\n}\n@container (max-width:390px) {\n  .apd .json-find {\n    grid-template-columns: minmax(0, 1fr) 70px repeat(3, 26px);\n    right: 5px;\n    max-width: calc(100% - 10px);\n  }\n  .apd .json-find button.apd-icon {\n    width: 26px;\n  }\n}\n.apd {\n  --line: var(--dsw-alias-border-l1);\n  --soft: var(--dsw-alias-bg-layer-1);\n  --ink: var(--dsw-alias-label-primary);\n  --dim: var(--dsw-alias-label-secondary);\n  --blue: var(--dsw-alias-brand-primary);\n  --mono: ui-monospace, Menlo, monospace;\n  color: var(--ink);\n  background: var(--dsw-alias-bg-base);\n  height: 100%;\n  width: 100%;\n  min-width: 0;\n  overflow: auto;\n  container-type: inline-size;\n  font: 13px/1.55 system-ui;\n}\n.apd * {\n  box-sizing: border-box;\n}\n.apd article {\n  height: 100%;\n  min-height: 610px;\n  max-width: 1550px;\n  margin: auto;\n  padding: 18px clamp(12px, 2.8cqw, 36px);\n  display: grid;\n  grid-template-rows: auto auto minmax(200px, 4fr) minmax(230px, 5fr) auto;\n  gap: 12px;\n}\n.apd header,\n.apd .bar,\n.apd nav,\n.apd footer,\n.apd .line {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n}\n.apd .space {\n  flex: 1;\n}\n.apd header,\n.apd footer,\n.apd .line {\n  flex-wrap: wrap;\n}\n.apd h1 {\n  font-size: 17px;\n  letter-spacing: -0.3px;\n  margin: 0;\n}\n.apd small,\n.apd footer {\n  color: var(--dim);\n  font-size: 12px;\n}\n.apd .good {\n  color: var(--dsw-alias-state-success-primary);\n}\n.apd .warn {\n  color: var(--dsw-alias-state-warn-primary);\n}\n.apd .bad {\n  color: var(--dsw-alias-state-error-primary);\n}\n.apd :is(input, button, textarea, select) {\n  font: inherit;\n  color: inherit;\n  background: transparent;\n  border: 0;\n  min-width: 0;\n}\n.apd button,\n.apd select {\n  cursor: pointer;\n  padding: 6px 10px;\n  white-space: nowrap;\n  border-radius: 6px;\n  flex: none;\n}\n.apd button:not(.switch):hover:not(:disabled),\n.apd button[aria-pressed='true'] {\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--blue);\n}\n.apd :disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n.apd :focus-visible {\n  outline: 2px solid var(--blue);\n  outline-offset: -2px;\n}\n.apd .bar {\n  gap: 0;\n  height: 44px;\n}\n.apd .address {\n  display: flex;\n  align-items: stretch;\n  flex: 1;\n  min-width: 0;\n  height: 100%;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 8px;\n  background: var(--soft);\n}\n.apd .address:focus-within {\n  border-color: var(--blue);\n}\n.apd select {\n  font-weight: 700;\n  border-right: 1px solid var(--line);\n  border-radius: 0;\n  width: 105px;\n}\n.apd option {\n  color: var(--ink);\n  background: var(--soft);\n}\n.apd .address input {\n  flex: 1;\n  padding: 0 13px;\n  font: 13px var(--mono);\n}\n.apd button.primary,\n.apd button.primary:hover:not(:disabled) {\n  margin-left: 10px;\n  height: 100%;\n  padding: 0 26px;\n  font-weight: 650;\n  border-radius: 8px;\n  color: var(--dsw-alias-bg-base);\n  background: var(--blue);\n}\n.apd section {\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n  min-width: 0;\n  border: 1px solid var(--line);\n  border-radius: 10px;\n  overflow: hidden;\n}\n.apd nav,\n.apd .line {\n  flex: none;\n  overflow: auto;\n  padding: 0 10px;\n  border-bottom: 1px solid var(--line);\n  min-height: 43px;\n  gap: 4px;\n}\n.apd nav button {\n  padding: 10px 11px;\n  border-radius: 0;\n  color: var(--dim);\n}\n.apd nav button[aria-pressed='true'] {\n  background: transparent;\n  color: var(--ink);\n  box-shadow: inset 0 -2px var(--blue);\n  font-weight: 600;\n}\n.apd .line {\n  padding: 6px 14px;\n  gap: 12px;\n  background: var(--soft);\n  font-variant-numeric: tabular-nums;\n}\n.apd .pill {\n  background: color-mix(in srgb, currentColor 10%, transparent);\n  font-size: 12px;\n  border-radius: 5px;\n  padding: 3px 8px;\n}\n.apd .scroll,\n.apd pre,\n.apd textarea {\n  flex: 1;\n  overflow: auto;\n  width: 100%;\n  min-height: 0;\n  user-select: text;\n}\n.apd pre,\n.apd textarea {\n  font: 13px/1.7 var(--mono);\n  padding: 14px 17px;\n  margin: 0;\n  resize: none;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n.apd .empty {\n  margin: auto;\n  text-align: center;\n  padding: 18px;\n  color: var(--dim);\n}\n.apd .empty b {\n  display: block;\n  font: 600 24px var(--mono);\n  margin-bottom: 10px;\n  color: var(--blue);\n}\n.apd .alert {\n  padding: 6px 14px;\n  overflow-wrap: anywhere;\n}\n.apd progress {\n  width: 100%;\n  height: 4px;\n  accent-color: var(--blue);\n}\n.apd table {\n  width: 100%;\n  table-layout: fixed;\n  border-collapse: collapse;\n  text-align: left;\n}\n.apd td,\n.apd th {\n  padding: 0;\n  border-bottom: 1px solid var(--line);\n  border-right: 1px solid var(--line);\n}\n.apd th {\n  position: sticky;\n  top: 0;\n  font-weight: 500;\n  color: var(--dim);\n  padding: 7px 12px;\n  background: var(--soft);\n  font-size: 12px;\n}\n.apd th:first-child {\n  width: 32%;\n}\n.apd :is(th, td):last-child {\n  width: 42px;\n  text-align: center;\n  border-right: 0;\n}\n.apd td input {\n  width: 100%;\n  padding: 9px 12px;\n  font: 13px/1.5 var(--mono);\n}\n.apd .add {\n  color: var(--blue);\n  margin: 5px;\n}\n.apd .hint {\n  color: var(--dim);\n  padding: 6px 14px;\n  font-size: 12px;\n}\n@container (max-width:620px) {\n  .apd article {\n    min-height: 760px;\n  }\n  .apd .bar select {\n    width: 86px;\n  }\n  .apd button.primary {\n    padding: 0 14px;\n  }\n  .apd nav {\n    padding: 0 4px;\n  }\n  .apd nav button {\n    padding-inline: 8px;\n  }\n  .apd .hint {\n    display: none;\n  }\n}\n.apd article {\n  grid-template-rows: auto auto minmax(310px, 1fr) auto;\n  gap: 10px;\n  min-height: 520px;\n}\n.apd .panes {\n  display: grid;\n  min-height: 0;\n  grid-template-columns: minmax(0, 1fr);\n}\n.apd textarea.curl-editor,\n.apd .response-panel pre {\n  color: color-mix(in srgb, var(--ink) 52%, var(--dim));\n  font-weight: 350;\n  -webkit-font-smoothing: antialiased;\n}\n.apd .grip {\n  touch-action: none;\n  cursor: row-resize;\n  user-select: none;\n  display: grid;\n  place-items: center;\n}\n.apd .grip:before {\n  content: '';\n  height: 4px;\n  width: 58px;\n  border-radius: 4px;\n  background: var(--dsw-alias-border-l2);\n  transition: width 0.15s;\n}\n.apd .grip:is(:hover, :focus-visible, :active):before {\n  background: var(--blue);\n  width: 92px;\n}\n.apd .full > :not(:last-child) {\n  visibility: hidden;\n  overflow: hidden;\n}\n.apd .panes > section:last-child {\n  border-color: var(--dsw-alias-border-l2);\n}\n.apd .line button {\n  font-size: 12px;\n  padding: 4px 8px;\n}\n.apd .line {\n  gap: 8px;\n}\n.apd tr.managed {\n  color: var(--dim);\n  background: var(--soft);\n}\n.apd tr.managed small {\n  display: block;\n  padding: 0 12px 6px;\n  overflow-wrap: anywhere;\n}\n.apd tr.managed input[readonly] {\n  text-decoration: line-through;\n}\n.apd .listing {\n  padding: 8px 0 18px;\n  font: 13px/22px var(--mono);\n}\n.apd .jrow {\n  display: grid;\n  grid-template-columns: 6ch 22px minmax(0, 1fr);\n  align-items: start;\n  padding-right: 12px;\n}\n.apd .jrow:hover {\n  background: var(--soft);\n}\n.apd .ln {\n  user-select: none;\n  text-align: right;\n  color: var(--dim);\n  font-size: 11px;\n  border-right: 1px solid var(--line);\n  padding-right: 8px;\n}\n.apd .code {\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n.apd .nowrap .listing {\n  width: max-content;\n  min-width: 100%;\n}\n.apd .nowrap .code {\n  white-space: pre;\n}\n.apd .arrow,\n.apd .ellipsis {\n  padding: 0;\n  height: 22px;\n  color: var(--dim);\n  user-select: none;\n}\n.apd .ellipsis {\n  padding: 0 6px;\n  margin: 0 5px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--blue);\n  font-size: 11px;\n}\n.apd .tree {\n  --json-key: #a41515;\n  --json-str: #0651a6;\n  --json-num: #098658;\n  --json-literal: #0000ff;\n  --json-punct: #4a4a4a;\n}\n.apd[data-scheme='light'] .tree {\n  background: #ffffff;\n}\n.apd[data-scheme='light'] .tree .ln {\n  color: #247993;\n}\n.apd[data-scheme='dark'] .tree {\n  --json-key: #ffaaa2;\n  --json-str: #9cdcfe;\n  --json-num: #89dbab;\n  --json-literal: #80afff;\n  --json-punct: #c5cbd3;\n}\n.apd .tree .code {\n  color: var(--json-punct);\n}\n.apd .tok-key {\n  color: var(--json-key);\n}\n.apd .tok-str {\n  color: var(--json-str);\n}\n.apd .tok-num {\n  color: var(--json-num);\n}\n.apd .tok-bool,\n.apd .tok-null {\n  color: var(--json-literal);\n}\n@container (max-width:620px) {\n  .apd article {\n    min-height: 635px;\n  }\n  .apd .line {\n    gap: 5px;\n    padding: 5px 8px;\n  }\n}\n.apd button.apd-action {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  vertical-align: middle;\n}\n.apd .apd-action svg {\n  pointer-events: none;\n  flex: none;\n}\n.apd button.apd-icon {\n  height: 30px;\n  width: 30px;\n  padding: 0;\n  border-radius: 7px;\n  color: var(--dim);\n  box-shadow: none;\n}\n.apd nav .apd-icon {\n  align-self: center;\n}\n.apd button.apd-icon[aria-pressed='true'] {\n  color: var(--blue);\n  background: color-mix(in srgb, var(--blue) 11%, transparent);\n  box-shadow: none;\n}\n.apd button:is(.apd-clear, .apd-remove):hover:not(:disabled) {\n  color: var(--dsw-alias-state-error-primary);\n  background: color-mix(in srgb, currentColor 9%, transparent);\n}\n.apd {\n  --focus: var(--blue);\n  --tint: color-mix(in srgb, var(--blue) 7%, transparent);\n  --halo: color-mix(in srgb, var(--focus) 15%, transparent);\n  --ease: 150ms ease;\n}\n.apd :is(.address, section, tr, input, button, select, textarea) {\n  transition:\n    border-color var(--ease),\n    background-color var(--ease),\n    box-shadow var(--ease),\n    transform 90ms ease;\n}\n.apd section {\n  border-radius: 12px;\n}\n.apd .pill {\n  border-radius: 6px;\n}\n.apd :is(header, footer, .line, .treebar) button,\n.apd button.apd-icon,\n.apd button.add {\n  border-radius: 8px;\n}\n.apd .address,\n.apd button.primary,\n.apd button.primary:hover:not(:disabled) {\n  border-radius: 10px;\n}\n.apd .address {\n  overflow: hidden;\n  border-color: var(--line);\n}\n.apd .address:hover:not(:focus-within) {\n  border-color: var(--dsw-alias-border-l2);\n}\n.apd .address:focus-within {\n  background: var(--dsw-alias-bg-base);\n  border-color: var(--focus);\n  box-shadow: 0 0 0 3px var(--halo);\n}\n.apd .address select:focus-visible {\n  background: var(--tint);\n  box-shadow: inset -2px 0 var(--focus);\n}\n.apd :is(input, textarea) {\n  caret-color: var(--blue);\n}\n.apd ::selection {\n  background: color-mix(in srgb, var(--blue) 24%, transparent);\n  color: var(--ink);\n}\n.apd .address :is(input, select):focus,\n.apd td input:focus,\n.apd section textarea:focus {\n  outline: none;\n}\n.apd .address input:focus,\n.apd section textarea:focus {\n  box-shadow: none;\n}\n.apd .panes section:has(> textarea:focus) {\n  border-color: color-mix(in srgb, var(--focus) 75%, var(--line));\n  box-shadow: 0 0 0 2px var(--halo);\n}\n.apd tr:not(.managed):hover:not(:focus-within) {\n  background: var(--soft);\n}\n.apd tbody tr:focus-within {\n  background: var(--tint);\n}\n.apd .address:has([aria-invalid='true']),\n.apd .panes section:has(> textarea[aria-invalid='true']) {\n  --focus: var(--dsw-alias-state-error-primary);\n  --halo: color-mix(in srgb, var(--focus) 13%, transparent);\n  border-color: var(--focus);\n}\n.apd td input {\n  border-radius: 6px;\n  margin: 3px;\n  width: calc(100% - 6px);\n  padding: 6px 9px;\n}\n.apd td input:focus {\n  background: var(--dsw-alias-bg-base);\n  box-shadow:\n    inset 0 0 0 1px var(--focus),\n    0 0 0 2px var(--halo);\n}\n.apd button.apd-icon:not(.apd-remove):hover:not(:disabled) {\n  background: var(--tint);\n  color: var(--blue);\n}\n.apd button.apd-action:active:not(:disabled) {\n  transform: scale(0.97);\n}\n.apd button.primary:focus-visible {\n  outline-color: var(--dsw-alias-bg-base);\n  outline-offset: -4px;\n}\n.apd .grip:before {\n  transition:\n    width var(--ease),\n    background-color var(--ease);\n}\n.apd header .slogan {\n  font-size: 12px;\n  font-weight: 400;\n  letter-spacing: 0.025em;\n  color: var(--dim);\n  white-space: nowrap;\n}\n.apd .slogan::before {\n  content: '—';\n  margin-right: 8px;\n  color: var(--dim);\n}\n@container (max-width:580px) {\n  .apd header .slogan {\n    display: none;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .apd {\n    --ease: 0s;\n  }\n  .apd button,\n  .apd .grip:before {\n    transition: none;\n  }\n  .apd button.apd-action:active:not(:disabled) {\n    transform: none;\n  }\n}\n.apd table th:first-child,\n.apd table td:first-child {\n  width: 38px;\n  padding: 0;\n  text-align: center;\n}\n.apd table th:nth-child(2) {\n  width: 31%;\n}\n@keyframes curvo-spin {\n  to {\n    transform: rotate(1turn);\n  }\n}\n.apd .primary.apd-cancel svg {\n  animation: curvo-spin 1s linear infinite;\n  transform-origin: center;\n  transform-box: view-box;\n}\n@media (prefers-reduced-motion: reduce) {\n  .apd .primary.apd-cancel svg {\n    animation: none;\n  }\n}\n.apd table input[type='checkbox'] {\n  appearance: none;\n  display: inline-grid;\n  place-content: center;\n  width: 15px;\n  height: 15px;\n  margin: 0;\n  padding: 0;\n  vertical-align: middle;\n  cursor: pointer;\n  border-radius: 4px;\n  border: 1px solid color-mix(in srgb, var(--dim) 48%, transparent);\n  background: transparent;\n  color: var(--ink);\n  box-shadow: none;\n}\n.apd table input[type='checkbox']:is(:checked, :indeterminate) {\n  background: color-mix(in srgb, var(--ink) 14%, var(--dsw-alias-bg-base));\n  border-color: transparent;\n}\n.apd table input[type='checkbox']:checked:after {\n  content: '';\n  width: 4px;\n  height: 8px;\n  border: solid currentColor;\n  border-width: 0 1.6px 1.6px 0;\n  transform: translateY(-1px) rotate(45deg);\n}\n.apd table input[type='checkbox']:indeterminate:after {\n  content: '';\n  width: 8px;\n  height: 2px;\n  background: currentColor;\n  border-radius: 1px;\n}\n.apd table input[type='checkbox']:hover:not(:disabled) {\n  border-color: var(--dim);\n}\n.apd table input[type='checkbox']:focus-visible {\n  outline: 2px solid var(--focus);\n  outline-offset: 2px;\n}\n.apd table input[type='checkbox']:disabled {\n  cursor: default;\n}\n@media (forced-colors: active) {\n  .apd table input[type='checkbox'] {\n    appearance: auto;\n  }\n  .apd table input[type='checkbox']:after {\n    display: none;\n  }\n}\n.apd table tr.off td:not(:first-child):not(:last-child) {\n  color: var(--dim);\n  opacity: 0.7;\n}\n.apd table tr.off input:not([type='checkbox']) {\n  text-decoration: line-through;\n}\n.apd .picker {\n  flex: none;\n}\n.apd .method-picker {\n  width: 110px;\n  border-right: 1px solid var(--line);\n}\n.apd .picker button.pick,\n.apd .picker-list button {\n  display: flex;\n  align-items: center;\n  gap: 9px;\n  justify-content: space-between;\n  width: 100%;\n  color: var(--ink);\n  text-align: left;\n}\n.apd .method-picker .pick {\n  height: 100%;\n  border-radius: 9px 0 0 9px;\n  padding: 0 13px;\n}\n.apd .picker {\n  --paper: var(--dsw-alias-bg-overlay);\n  --chosen: color-mix(in srgb, var(--ink) 7%, var(--paper));\n}\n.apd[data-scheme='light'] .picker {\n  --paper: white;\n}\n.apd .picker .pick,\n.apd .picker .picker-list {\n  background: var(--paper);\n}\n.apd .picker button.pick:is(:hover, [aria-expanded='true']):not(:disabled) {\n  background: var(--chosen);\n}\n.apd .formats {\n  display: flex;\n  align-items: center;\n  flex: 1;\n  min-width: 0;\n  gap: 15px;\n  overflow-x: auto;\n  scrollbar-width: thin;\n  padding: 3px 1px;\n}\n.apd .formats label {\n  display: inline-flex;\n  gap: 6px;\n  align-items: center;\n  cursor: pointer;\n  white-space: nowrap;\n  color: var(--dim);\n  font-size: 12px;\n}\n.apd .formats label:has(:checked),\n.apd .formats label:hover {\n  color: var(--ink);\n}\n.apd .formats input[type='radio'] {\n  appearance: auto;\n  accent-color: var(--blue);\n  margin: 0;\n  width: 14px;\n  height: 14px;\n  cursor: pointer;\n}\n.apd .formats label:has(:disabled) {\n  cursor: default;\n  opacity: 0.65;\n}\n.apd .formats input:focus-visible {\n  outline-offset: 1px;\n}\n.apd .picker svg {\n  flex: none;\n}\n.apd .pick svg {\n  color: var(--dim);\n  transition: transform var(--ease);\n}\n.apd .pick[aria-expanded='true'] svg {\n  transform: rotate(180deg);\n}\n.apd .picker-list {\n  position: fixed;\n  inset: auto;\n  margin: 0;\n  padding: 5px;\n  overflow: auto;\n  overscroll-behavior: contain;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 11px;\n  background: var(--dsw-alias-bg-overlay);\n  box-shadow: 0 6px 24px color-mix(in srgb, var(--ink) 14%, transparent);\n  font: inherit;\n}\n.apd .picker-list button {\n  min-height: 35px;\n  border-radius: 7px;\n  padding: 7px 10px;\n  font-size: 13px;\n}\n.apd .picker-list button:is([aria-selected='true'], :hover:not(:disabled)) {\n  background: var(--chosen);\n  color: var(--ink);\n}\n.apd .picker-list button:focus-visible {\n  outline: 1px solid var(--blue);\n  outline-offset: -1px;\n}\n.apd .picker-list svg {\n  color: var(--blue);\n}\n.apd .picker-list small {\n  flex: 1;\n  color: var(--dim);\n  text-align: right;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  font: 11px var(--mono);\n}\n.apd .picker-list button:not([aria-selected='true']) small {\n  margin-right: 25px;\n}\n.apd [data-verb] {\n  font: 650 13px/1.5 var(--mono);\n  letter-spacing: 0.025em;\n  color: var(--verb);\n}\n.apd [data-verb='GET'] {\n  --verb: #137951;\n}\n.apd [data-verb='POST'] {\n  --verb: #a35f05;\n}\n.apd [data-verb='PUT'] {\n  --verb: #225fc4;\n}\n.apd [data-verb='PATCH'] {\n  --verb: #8252b9;\n}\n.apd [data-verb='DELETE'] {\n  --verb: #c13242;\n}\n.apd [data-verb='HEAD'] {\n  --verb: #087780;\n}\n.apd [data-verb='OPTIONS'] {\n  --verb: #a33877;\n}\n.apd[data-scheme='dark'] [data-verb] {\n  color: color-mix(in srgb, var(--verb) 46%, var(--ink));\n}\n@container (max-width:620px) {\n  .apd .method-picker {\n    width: 93px;\n  }\n  .apd .method-picker button.pick {\n    padding: 0 8px;\n    gap: 3px;\n  }\n  .apd .body-picker button.pick {\n    min-width: 100px;\n  }\n}\n.apd .prefs {\n  max-width: 740px;\n  margin: auto;\n  padding: clamp(16px, 4cqw, 42px);\n}\n.apd .prefs h1 {\n  font-size: 22px;\n  margin: 22px 0 6px;\n}\n.apd .prefs p {\n  color: var(--dim);\n  margin: 6px 0 20px;\n}\n.apd .setting {\n  padding: 16px;\n  display: flex;\n  align-items: center;\n  gap: 20px;\n}\n.apd .setting + .setting {\n  border-top: 1px solid var(--line);\n}\n.apd .timeout-field {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  color: var(--dim);\n}\n.apd .timeout-field input {\n  width: 82px;\n  border-radius: 8px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  padding: 6px 8px;\n  background: var(--soft);\n  color: var(--ink);\n  text-align: center;\n}\n.apd .timeout-field input:focus {\n  outline: none;\n  border-color: var(--focus);\n  box-shadow: 0 0 0 3px var(--halo);\n}\n.apd .timeout-field input[aria-invalid='true'] {\n  border-color: var(--dsw-alias-state-error-primary);\n}\n.apd .setting div {\n  flex: 1;\n}\n.apd .prefs button.setting-info {\n  display: inline-grid;\n  place-items: center;\n  vertical-align: middle;\n  margin-left: 4px;\n  width: 24px;\n  height: 24px;\n  padding: 0;\n  border-radius: 50%;\n  color: var(--dim);\n}\n.apd .prefs button.setting-info:is(:hover, [aria-expanded='true']) {\n  background: var(--tint);\n  color: var(--blue);\n}\n.apd .prefs .setting-title,\n.apd .prefs .info-wrap {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n  white-space: nowrap;\n}\n.apd .prefs .setting-title {\n  overflow-x: auto;\n  scrollbar-width: thin;\n}\n.apd .prefs .setting-title > strong {\n  font-weight: 400;\n}\n.apd .prefs .info-wrap {\n  min-width: 28px;\n  flex: 1;\n}\n.apd .prefs .inline-hint {\n  margin-left: 6px;\n  min-width: 0;\n  color: var(--dim);\n  font: 400 12px/24px system-ui;\n  flex: none;\n}\n.apd .prefs button.switch {\n  width: 42px;\n  height: 24px;\n  display: flex;\n  align-items: center;\n  border-radius: 9px;\n  padding: 3px;\n  --track: color-mix(in srgb, var(--ink) 16%, var(--dsw-alias-bg-base));\n  background: var(--track);\n  box-shadow: inset 0 0 0 1px var(--line);\n}\n.apd[data-scheme='dark'] .prefs button.switch[aria-checked='false'] {\n  --track: color-mix(in srgb, var(--ink) 23%, var(--dsw-alias-bg-base));\n}\n.apd .prefs button.switch[aria-checked='true'] {\n  --track: color-mix(in srgb, var(--blue) 78%, var(--dsw-alias-bg-base));\n  box-shadow: none;\n}\n.apd[data-scheme='dark'] .prefs button.switch[aria-checked='true'] {\n  --track: color-mix(in srgb, var(--blue) 85%, var(--ink));\n}\n.apd .prefs button.switch:hover:not(:disabled) {\n  box-shadow: 0 0 0 4px color-mix(in srgb, var(--track) 18%, transparent);\n}\n.apd .prefs button.switch:focus-visible {\n  outline-offset: 3px;\n}\n.apd .switch-thumb {\n  display: grid;\n  place-items: center;\n  width: 18px;\n  height: 18px;\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-base);\n  color: var(--blue);\n  box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 18%, transparent);\n  transition: transform var(--ease);\n}\n.apd[data-scheme='dark'] .switch-thumb {\n  background: var(--ink);\n  color: var(--dsw-alias-bg-base);\n  box-shadow: none;\n}\n.apd .switch-thumb svg {\n  opacity: 0;\n  transition: opacity var(--ease);\n}\n.apd .switch[aria-checked='true'] .switch-thumb {\n  transform: translateX(18px);\n}\n.apd .switch[aria-checked='true'] .switch-thumb svg {\n  opacity: 1;\n}\n@media (forced-colors: active) {\n  .apd .prefs button.switch {\n    outline: 1px solid ButtonText;\n  }\n  .apd .prefs .switch .switch-thumb {\n    forced-color-adjust: none;\n    background: ButtonText;\n    color: ButtonFace;\n  }\n}\n.apd .prefs footer {\n  margin: 14px 2px;\n  min-height: 24px;\n}\n.apd .version {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  color: var(--dim);\n  font-size: 12px;\n  white-space: nowrap;\n}\n.apd .version small {\n  font: 11px var(--mono);\n  padding: 2px 6px;\n  border-radius: 6px;\n  background: var(--soft);\n}\n@media (forced-colors: active) {\n  .apd :is(input, select, textarea):focus {\n    outline: 2px solid Highlight !important;\n    outline-offset: -3px;\n  }\n}\n";
+var main_default = ".apd .response-panel {\n  position: relative;\n}\n.apd .curvo-toast {\n  position: absolute;\n  right: 14px;\n  bottom: 14px;\n  z-index: 3;\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  width: max-content;\n  max-width: min(380px, calc(100% - 28px));\n  padding: 10px 15px 10px 11px;\n  border-radius: 12px;\n  border: 1px solid var(--line);\n  background: var(--dsw-alias-bg-overlay);\n  box-shadow:\n    0 2px 5px color-mix(in srgb, var(--ink) 5%, transparent),\n    0 8px 24px color-mix(in srgb, var(--ink) 10%, transparent);\n  pointer-events: none;\n}\n.apd .curvo-toast svg {\n  flex: none;\n  box-sizing: content-box;\n  padding: 5px;\n  border-radius: 50%;\n  background: color-mix(in srgb, currentColor 12%, transparent);\n}\n.apd .curvo-toast div {\n  min-width: 0;\n  color: var(--ink);\n  font-size: 13px;\n  font-weight: 500;\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n.apd .curvo-toast small {\n  display: block;\n  overflow: hidden;\n  white-space: nowrap;\n  text-overflow: ellipsis;\n  margin-top: 3px;\n  font-weight: 400;\n  font-variant-numeric: tabular-nums;\n}\n@keyframes curvo-notice {\n  from {\n    opacity: 0;\n    transform: translateY(5px);\n  }\n  to {\n    opacity: 1;\n    transform: translateY(0);\n  }\n}\n@media (prefers-reduced-motion: no-preference) {\n  .apd .curvo-toast {\n    animation: curvo-notice 150ms ease-out;\n  }\n}\n.apd .json-viewport {\n  position: relative;\n  display: flex;\n  flex: 1;\n  min-height: 0;\n  min-width: 0;\n}\n.apd .json-find {\n  position: absolute;\n  top: 10px;\n  right: 12px;\n  z-index: 2;\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) 94px repeat(3, 30px);\n  align-items: center;\n  gap: 2px;\n  width: 408px;\n  max-width: calc(100% - 24px);\n  padding: 6px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 10px;\n  background: var(--dsw-alias-bg-overlay);\n  --lift: 0 4px 16px color-mix(in srgb, var(--ink) 10%, transparent);\n  box-shadow: var(--lift);\n  transition:\n    border-color var(--ease),\n    box-shadow var(--ease);\n}\n.apd .json-find:focus-within {\n  border-color: var(--focus);\n  box-shadow:\n    0 0 0 3px var(--halo),\n    var(--lift);\n}\n.apd .json-find {\n  background: var(--dsw-alias-bg-layer-2);\n}\n.apd .json-find input {\n  width: 100%;\n  min-width: 0;\n  height: 30px;\n  padding: 5px 10px;\n  font: 13px/1.5 var(--mono);\n  background: var(--dsw-alias-bg-base);\n  border: 0;\n  border-radius: 6px;\n}\n.apd[data-scheme='light'] .json-find input {\n  background: white;\n}\n.apd .json-find input:focus {\n  outline: none;\n  box-shadow: none;\n}\n.apd .json-find small {\n  font: 11px var(--mono);\n  text-align: center;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  border-right: 1px solid var(--line);\n  line-height: 20px;\n}\n.apd .tree mark {\n  color: inherit;\n  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 32%, transparent);\n  border-radius: 2px;\n}\n.apd .tree mark.current {\n  color: var(--dsw-alias-bg-base);\n  background: var(--blue);\n  outline: 1px solid var(--blue);\n}\n@container (max-width:390px) {\n  .apd .json-find {\n    grid-template-columns: minmax(0, 1fr) 70px repeat(3, 26px);\n    right: 5px;\n    max-width: calc(100% - 10px);\n  }\n  .apd .json-find button.apd-icon {\n    width: 26px;\n  }\n}\n.apd {\n  --line: var(--dsw-alias-border-l1);\n  --soft: var(--dsw-alias-bg-layer-1);\n  --ink: var(--dsw-alias-label-primary);\n  --dim: var(--dsw-alias-label-secondary);\n  --blue: var(--dsw-alias-brand-primary);\n  --mono: ui-monospace, Menlo, monospace;\n  color: var(--ink);\n  background: var(--dsw-alias-bg-base);\n  height: 100%;\n  width: 100%;\n  min-width: 0;\n  overflow: auto;\n  container-type: inline-size;\n  font: 13px/1.55 system-ui;\n}\n.apd * {\n  box-sizing: border-box;\n}\n.apd article {\n  height: 100%;\n  min-height: 610px;\n  max-width: 1550px;\n  margin: auto;\n  padding: 18px clamp(12px, 2.8cqw, 36px);\n  display: grid;\n  grid-template-rows: auto auto minmax(200px, 4fr) minmax(230px, 5fr) auto;\n  gap: 12px;\n}\n.apd header,\n.apd .bar,\n.apd nav,\n.apd footer,\n.apd .line {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n}\n.apd .space {\n  flex: 1;\n}\n.apd header,\n.apd footer,\n.apd .line {\n  flex-wrap: wrap;\n}\n/* Keep the workspace grid stable as the active request and save status change. */\n.apd article > header,\n.apd article > footer {\n  flex-wrap: nowrap;\n  white-space: nowrap;\n}\n.apd article > header {\n  height: 30px;\n}\n.apd article > header .sample-button {\n  height: 30px;\n  padding-block: 0;\n}\n.apd article > header small {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.apd article > footer {\n  height: 28px;\n  overflow-x: auto;\n  scrollbar-width: thin;\n}\n.apd article > footer .tab-notice {\n  flex: none;\n  flex-wrap: nowrap;\n}\n.apd h1 {\n  font-size: 17px;\n  letter-spacing: -0.3px;\n  margin: 0;\n}\n.apd small,\n.apd footer {\n  color: var(--dim);\n}\n.apd small,\n.apd footer,\n.apd header .sample-button {\n  font-size: 12px;\n}\n.apd .good {\n  color: var(--dsw-alias-state-success-primary);\n}\n.apd .warn {\n  color: var(--dsw-alias-state-warn-primary);\n}\n.apd .bad {\n  color: var(--dsw-alias-state-error-primary);\n}\n.apd :is(input, button, textarea, select) {\n  font: inherit;\n  color: inherit;\n  background: transparent;\n  border: 0;\n  min-width: 0;\n}\n.apd button,\n.apd select {\n  cursor: pointer;\n  padding: 6px 10px;\n  white-space: nowrap;\n  border-radius: 6px;\n  flex: none;\n}\n.apd button:not(.switch):hover:not(:disabled),\n.apd button[aria-pressed='true'] {\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--blue);\n}\n.apd :disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n.apd :focus-visible {\n  outline: 2px solid var(--blue);\n  outline-offset: -2px;\n}\n.apd .bar {\n  gap: 0;\n  height: 40px;\n}\n.apd .address {\n  display: flex;\n  align-items: stretch;\n  flex: 1;\n  min-width: 0;\n  height: 100%;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 8px;\n  background: var(--soft);\n}\n.apd .address:focus-within {\n  border-color: var(--blue);\n}\n.apd select {\n  font-weight: 700;\n  border-right: 1px solid var(--line);\n  border-radius: 0;\n  width: 105px;\n}\n.apd option {\n  color: var(--ink);\n  background: var(--soft);\n}\n.apd .address input {\n  flex: 1;\n  padding: 0 13px;\n  font: 13px var(--mono);\n}\n.apd button.primary,\n.apd button.primary:hover:not(:disabled) {\n  margin-left: 10px;\n  height: 100%;\n  padding: 0 26px;\n  font-weight: 650;\n  border-radius: 8px;\n  color: var(--dsw-alias-bg-base);\n  background: var(--blue);\n}\n.apd section {\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n  min-width: 0;\n  border: 1px solid var(--line);\n  border-radius: 10px;\n  overflow: hidden;\n}\n.apd nav,\n.apd .line {\n  flex: none;\n  overflow: auto;\n  padding: 0 10px;\n  border-bottom: 1px solid var(--line);\n  min-height: 43px;\n  gap: 4px;\n}\n.apd nav button {\n  padding: 10px 11px;\n  border-radius: 0;\n  color: var(--dim);\n}\n.apd nav button[aria-pressed='true'] {\n  background: transparent;\n  color: var(--ink);\n  box-shadow: inset 0 -2px var(--blue);\n  font-weight: 600;\n}\n.apd .line {\n  padding: 6px 14px;\n  gap: 12px;\n  background: var(--soft);\n  font-variant-numeric: tabular-nums;\n}\n.apd .pill {\n  background: color-mix(in srgb, currentColor 10%, transparent);\n  font-size: 12px;\n  border-radius: 5px;\n  padding: 3px 8px;\n}\n.apd .scroll,\n.apd pre,\n.apd textarea {\n  flex: 1;\n  overflow: auto;\n  width: 100%;\n  min-height: 0;\n  user-select: text;\n}\n.apd pre,\n.apd textarea {\n  font: 13px/1.7 var(--mono);\n  padding: 14px 17px;\n  margin: 0;\n  resize: none;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n.apd .empty {\n  margin: auto;\n  text-align: center;\n  padding: 18px;\n  color: var(--dim);\n}\n.apd .empty b {\n  display: block;\n  font: 600 24px var(--mono);\n  margin-bottom: 10px;\n  color: var(--blue);\n}\n.apd .alert {\n  padding: 6px 14px;\n  overflow-wrap: anywhere;\n}\n.apd .response-panel > .line {\n  flex-wrap: nowrap;\n}\n.apd .response-panel > .line > :not(.previous-note, .space) {\n  flex-shrink: 0;\n  white-space: nowrap;\n}\n.apd .response-panel .previous-note {\n  flex: 0 1 auto;\n  min-width: 0;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.apd .response-stage,\n.apd .response-content {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n  flex: 1;\n}\n.apd .response-mask {\n  position: absolute;\n  inset: 0;\n  z-index: 3;\n  cursor: wait;\n  background: color-mix(in srgb, var(--dim) 14%, transparent);\n}\n.apd .response-progress {\n  position: absolute;\n  inset: 0 0 auto;\n  height: 2px;\n  overflow: hidden;\n  background: color-mix(in srgb, var(--blue) 10%, transparent);\n}\n.apd .response-progress::before {\n  content: '';\n  display: block;\n  width: 48%;\n  height: 100%;\n  background: linear-gradient(90deg, transparent, var(--blue) 60%, transparent);\n  animation: curvo-request-flow 1.35s ease-in-out infinite;\n}\n@keyframes curvo-request-flow {\n  from {\n    transform: translateX(-100%);\n  }\n  to {\n    transform: translateX(210%);\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .apd .response-progress::before {\n    animation: none;\n    width: 100%;\n  }\n}\n.apd table {\n  width: 100%;\n  table-layout: fixed;\n  border-collapse: collapse;\n  text-align: left;\n}\n.apd td,\n.apd th {\n  padding: 0;\n  border-bottom: 1px solid var(--line);\n  border-right: 1px solid var(--line);\n}\n.apd th {\n  position: sticky;\n  top: 0;\n  font-weight: 500;\n  color: var(--dim);\n  padding: 7px 12px;\n  background: var(--soft);\n  font-size: 12px;\n}\n.apd th:first-child {\n  width: 32%;\n}\n.apd :is(th, td):last-child {\n  width: 42px;\n  text-align: center;\n  border-right: 0;\n}\n.apd td input {\n  width: 100%;\n  padding: 9px 12px;\n  font: 13px/1.5 var(--mono);\n}\n.apd .add {\n  color: var(--blue);\n  margin: 5px;\n}\n.apd .hint {\n  color: var(--dim);\n  padding: 6px 14px;\n  font-size: 12px;\n}\n@container (max-width:620px) {\n  .apd article {\n    min-height: 760px;\n  }\n  .apd .bar select {\n    width: 86px;\n  }\n  .apd button.primary {\n    padding: 0 14px;\n  }\n  .apd nav {\n    padding: 0 4px;\n  }\n  .apd nav button {\n    padding-inline: 8px;\n  }\n  .apd .hint {\n    display: none;\n  }\n}\n.apd article {\n  grid-template-columns: minmax(0, 1fr);\n  grid-template-rows: auto auto auto minmax(310px, 1fr) auto;\n  gap: 10px;\n  min-height: 564px;\n}\n.apd .tab-notice {\n  display: inline-flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  color: var(--ink);\n}\n.apd .tab-notice button {\n  color: var(--blue);\n  padding: 3px 7px;\n  background: var(--soft);\n}\n.apd .panes {\n  display: grid;\n  min-height: 0;\n  grid-template-columns: minmax(0, 1fr);\n}\n.apd textarea.curl-editor,\n.apd .response-panel pre {\n  color: color-mix(in srgb, var(--ink) 52%, var(--dim));\n  font-weight: 350;\n  -webkit-font-smoothing: antialiased;\n}\n.apd .grip {\n  touch-action: none;\n  cursor: row-resize;\n  user-select: none;\n  display: grid;\n  place-items: center;\n}\n.apd .grip:before {\n  content: '';\n  height: 4px;\n  width: 58px;\n  border-radius: 4px;\n  background: var(--dsw-alias-border-l2);\n  transition: width 0.15s;\n}\n.apd .grip:is(:hover, :focus-visible, :active):before {\n  background: var(--blue);\n  width: 92px;\n}\n.apd .full > :not(:last-child) {\n  visibility: hidden;\n  overflow: hidden;\n}\n.apd .panes > section:last-child {\n  border-color: var(--dsw-alias-border-l2);\n}\n.apd .line button {\n  font-size: 12px;\n  padding: 4px 8px;\n}\n.apd .line {\n  gap: 8px;\n}\n.apd tr.managed {\n  color: var(--dim);\n  background: var(--soft);\n}\n.apd tr.managed small {\n  display: block;\n  padding: 0 12px 6px;\n  overflow-wrap: anywhere;\n}\n.apd tr.managed input[readonly] {\n  text-decoration: line-through;\n}\n.apd .listing {\n  padding: 8px 0 18px;\n  font: 13px/22px var(--mono);\n}\n.apd .jrow {\n  display: grid;\n  grid-template-columns: 6ch 22px minmax(0, 1fr);\n  align-items: start;\n  padding-right: 12px;\n}\n.apd .jrow:hover {\n  background: var(--soft);\n}\n.apd .ln {\n  user-select: none;\n  text-align: right;\n  color: var(--dim);\n  font-size: 11px;\n  border-right: 1px solid var(--line);\n  padding-right: 8px;\n}\n.apd .code {\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n.apd .nowrap .listing {\n  width: max-content;\n  min-width: 100%;\n}\n.apd .nowrap .code {\n  white-space: pre;\n}\n.apd .arrow,\n.apd .ellipsis {\n  padding: 0;\n  height: 22px;\n  color: var(--dim);\n  user-select: none;\n}\n.apd .ellipsis {\n  padding: 0 6px;\n  margin: 0 5px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--blue);\n  font-size: 11px;\n}\n.apd .tree {\n  --json-key: #a41515;\n  --json-str: #0651a6;\n  --json-num: #098658;\n  --json-literal: #0000ff;\n  --json-punct: #4a4a4a;\n}\n.apd[data-scheme='light'] .tree {\n  background: #ffffff;\n}\n.apd[data-scheme='light'] .tree .ln {\n  color: #247993;\n}\n.apd[data-scheme='dark'] .tree {\n  --json-key: #ffaaa2;\n  --json-str: #9cdcfe;\n  --json-num: #89dbab;\n  --json-literal: #80afff;\n  --json-punct: #c5cbd3;\n}\n.apd .tree .code {\n  color: var(--json-punct);\n}\n.apd .tok-key {\n  color: var(--json-key);\n}\n.apd .tok-str {\n  color: var(--json-str);\n}\n.apd .tok-num {\n  color: var(--json-num);\n}\n.apd .tok-bool,\n.apd .tok-null {\n  color: var(--json-literal);\n}\n@container (max-width:620px) {\n  .apd article {\n    min-height: 635px;\n  }\n  .apd .line {\n    gap: 5px;\n    padding: 5px 8px;\n  }\n}\n.apd button.apd-action {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  vertical-align: middle;\n}\n.apd .apd-action svg {\n  pointer-events: none;\n  flex: none;\n}\n.apd button.apd-icon {\n  height: 30px;\n  width: 30px;\n  padding: 0;\n  border-radius: 7px;\n  color: var(--dim);\n  box-shadow: none;\n}\n.apd nav .apd-icon {\n  align-self: center;\n}\n.apd button.apd-icon[aria-pressed='true'] {\n  color: var(--blue);\n  background: color-mix(in srgb, var(--blue) 11%, transparent);\n  box-shadow: none;\n}\n.apd button:is(.apd-clear, .apd-remove):hover:not(:disabled) {\n  color: var(--dsw-alias-state-error-primary);\n  background: color-mix(in srgb, currentColor 9%, transparent);\n}\n.apd {\n  --focus: var(--blue);\n  --tint: color-mix(in srgb, var(--blue) 7%, transparent);\n  --halo: color-mix(in srgb, var(--focus) 15%, transparent);\n  --ease: 150ms ease;\n}\n.apd :is(.address, section, tr, input, button, select, textarea) {\n  transition:\n    border-color var(--ease),\n    background-color var(--ease),\n    box-shadow var(--ease),\n    transform 90ms ease;\n}\n.apd section {\n  border-radius: 12px;\n}\n.apd .pill {\n  border-radius: 6px;\n}\n.apd :is(header, footer, .line, .treebar) button,\n.apd button.apd-icon,\n.apd button.add {\n  border-radius: 8px;\n}\n.apd .address,\n.apd button.primary,\n.apd button.primary:hover:not(:disabled) {\n  border-radius: 10px;\n}\n.apd .address {\n  overflow: hidden;\n  border-color: var(--line);\n}\n.apd .address:hover:not(:focus-within) {\n  border-color: var(--dsw-alias-border-l2);\n}\n.apd .address:focus-within {\n  background: var(--dsw-alias-bg-base);\n  border-color: var(--focus);\n  box-shadow: 0 0 0 3px var(--halo);\n}\n.apd .address select:focus-visible {\n  background: var(--tint);\n  box-shadow: inset -2px 0 var(--focus);\n}\n.apd :is(input, textarea) {\n  caret-color: var(--blue);\n}\n.apd ::selection {\n  background: color-mix(in srgb, var(--blue) 24%, transparent);\n  color: var(--ink);\n}\n.apd .address :is(input, select):focus,\n.apd td input:focus,\n.apd section textarea:focus {\n  outline: none;\n}\n.apd .address input:focus,\n.apd section textarea:focus {\n  box-shadow: none;\n}\n.apd .panes section:has(> textarea:focus) {\n  border-color: color-mix(in srgb, var(--focus) 75%, var(--line));\n  box-shadow: 0 0 0 2px var(--halo);\n}\n.apd tr:not(.managed):hover:not(:focus-within) {\n  background: var(--soft);\n}\n.apd tbody tr:focus-within {\n  background: var(--tint);\n}\n.apd .address:has([aria-invalid='true']),\n.apd .panes section:has(> textarea[aria-invalid='true']) {\n  --focus: var(--dsw-alias-state-error-primary);\n  --halo: color-mix(in srgb, var(--focus) 13%, transparent);\n  border-color: var(--focus);\n}\n.apd td input {\n  border-radius: 6px;\n  margin: 3px;\n  width: calc(100% - 6px);\n  padding: 6px 9px;\n}\n.apd td input:focus {\n  background: var(--dsw-alias-bg-base);\n  box-shadow:\n    inset 0 0 0 1px var(--focus),\n    0 0 0 2px var(--halo);\n}\n.apd button.apd-icon:not(.apd-remove):hover:not(:disabled) {\n  background: var(--tint);\n  color: var(--blue);\n}\n.apd button.apd-action:active:not(:disabled) {\n  transform: scale(0.97);\n}\n.apd button.primary:focus-visible {\n  outline-color: var(--dsw-alias-bg-base);\n  outline-offset: -4px;\n}\n.apd .grip:before {\n  transition:\n    width var(--ease),\n    background-color var(--ease);\n}\n.apd header .slogan {\n  font-size: 12px;\n  font-weight: 400;\n  letter-spacing: 0.025em;\n  color: var(--dim);\n  white-space: nowrap;\n}\n.apd .slogan::before {\n  content: '—';\n  margin-right: 8px;\n  color: var(--dim);\n}\n@container (max-width:580px) {\n  .apd header .slogan {\n    display: none;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .apd {\n    --ease: 0s;\n  }\n  .apd button,\n  .apd .grip:before {\n    transition: none;\n  }\n  .apd button.apd-action:active:not(:disabled) {\n    transform: none;\n  }\n}\n.apd table th:first-child,\n.apd table td:first-child {\n  width: 38px;\n  padding: 0;\n  text-align: center;\n}\n.apd table th:nth-child(2) {\n  width: 31%;\n}\n@keyframes curvo-spin {\n  to {\n    transform: rotate(1turn);\n  }\n}\n.apd .primary.apd-cancel svg {\n  animation: curvo-spin 1s linear infinite;\n  transform-origin: center;\n  transform-box: view-box;\n}\n@media (prefers-reduced-motion: reduce) {\n  .apd .primary.apd-cancel svg {\n    animation: none;\n  }\n}\n.apd table input[type='checkbox'] {\n  appearance: none;\n  display: inline-grid;\n  place-content: center;\n  width: 15px;\n  height: 15px;\n  margin: 0;\n  padding: 0;\n  vertical-align: middle;\n  cursor: pointer;\n  border-radius: 4px;\n  border: 1px solid color-mix(in srgb, var(--dim) 48%, transparent);\n  background: transparent;\n  color: var(--ink);\n  box-shadow: none;\n}\n.apd table input[type='checkbox']:is(:checked, :indeterminate) {\n  background: color-mix(in srgb, var(--ink) 14%, var(--dsw-alias-bg-base));\n  border-color: transparent;\n}\n.apd table input[type='checkbox']:checked:after {\n  content: '';\n  width: 4px;\n  height: 8px;\n  border: solid currentColor;\n  border-width: 0 1.6px 1.6px 0;\n  transform: translateY(-1px) rotate(45deg);\n}\n.apd table input[type='checkbox']:indeterminate:after {\n  content: '';\n  width: 8px;\n  height: 2px;\n  background: currentColor;\n  border-radius: 1px;\n}\n.apd table input[type='checkbox']:hover:not(:disabled) {\n  border-color: var(--dim);\n}\n.apd table input[type='checkbox']:focus-visible {\n  outline: 2px solid var(--focus);\n  outline-offset: 2px;\n}\n.apd table input[type='checkbox']:disabled {\n  cursor: default;\n}\n@media (forced-colors: active) {\n  .apd table input[type='checkbox'] {\n    appearance: auto;\n  }\n  .apd table input[type='checkbox']:after {\n    display: none;\n  }\n}\n.apd table tr.off td:not(:first-child):not(:last-child) {\n  color: var(--dim);\n  opacity: 0.7;\n}\n.apd table tr.off input:not([type='checkbox']) {\n  text-decoration: line-through;\n}\n.apd .picker {\n  flex: none;\n}\n.apd .method-picker {\n  width: 110px;\n  border-right: 1px solid var(--line);\n}\n.apd .picker button.pick,\n.apd .picker-list button {\n  display: flex;\n  align-items: center;\n  gap: 9px;\n  justify-content: space-between;\n  width: 100%;\n  color: var(--ink);\n  text-align: left;\n}\n.apd .method-picker .pick {\n  height: 100%;\n  border-radius: 9px 0 0 9px;\n  padding: 0 13px;\n}\n.apd .picker {\n  --paper: var(--dsw-alias-bg-overlay);\n  --chosen: color-mix(in srgb, var(--ink) 7%, var(--paper));\n}\n.apd[data-scheme='light'] .picker {\n  --paper: white;\n}\n.apd .picker .pick,\n.apd .picker .picker-list {\n  background: var(--paper);\n}\n.apd .picker button.pick:is(:hover, [aria-expanded='true']):not(:disabled) {\n  background: var(--chosen);\n}\n.apd .formats {\n  display: flex;\n  align-items: center;\n  flex: 1;\n  min-width: 0;\n  gap: 15px;\n  overflow-x: auto;\n  scrollbar-width: thin;\n  padding: 3px 1px;\n}\n.apd .formats label {\n  display: inline-flex;\n  gap: 6px;\n  align-items: center;\n  cursor: pointer;\n  white-space: nowrap;\n  color: var(--dim);\n  font-size: 12px;\n}\n.apd .formats label:has(:checked),\n.apd .formats label:hover {\n  color: var(--ink);\n}\n.apd .formats input[type='radio'] {\n  appearance: auto;\n  accent-color: var(--blue);\n  margin: 0;\n  width: 14px;\n  height: 14px;\n  cursor: pointer;\n}\n.apd .formats label:has(:disabled) {\n  cursor: default;\n  opacity: 0.65;\n}\n.apd .formats input:focus-visible {\n  outline-offset: 1px;\n}\n.apd .picker svg {\n  flex: none;\n}\n.apd .pick svg {\n  color: var(--dim);\n  transition: transform var(--ease);\n}\n.apd .pick[aria-expanded='true'] svg {\n  transform: rotate(180deg);\n}\n.apd .picker-list {\n  position: fixed;\n  inset: auto;\n  margin: 0;\n  padding: 5px;\n  overflow: auto;\n  overscroll-behavior: contain;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 11px;\n  background: var(--dsw-alias-bg-overlay);\n  box-shadow: 0 6px 24px color-mix(in srgb, var(--ink) 14%, transparent);\n  font: inherit;\n}\n.apd .picker-list button {\n  min-height: 35px;\n  border-radius: 7px;\n  padding: 7px 10px;\n  font-size: 13px;\n}\n.apd .picker-list button:is([aria-selected='true'], :hover:not(:disabled)) {\n  background: var(--chosen);\n  color: var(--ink);\n}\n.apd .picker-list button:focus-visible {\n  outline: 1px solid var(--blue);\n  outline-offset: -1px;\n}\n.apd .picker-list svg {\n  color: var(--blue);\n}\n.apd .picker-list small {\n  flex: 1;\n  color: var(--dim);\n  text-align: right;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  font: 11px var(--mono);\n}\n.apd .picker-list button:not([aria-selected='true']) small {\n  margin-right: 25px;\n}\n.apd [data-verb] {\n  font: 650 13px/1.5 var(--mono);\n  letter-spacing: 0.025em;\n  color: var(--verb);\n}\n.apd [data-verb='GET'] {\n  --verb: #137951;\n}\n.apd [data-verb='POST'] {\n  --verb: #a35f05;\n}\n.apd [data-verb='PUT'] {\n  --verb: #225fc4;\n}\n.apd [data-verb='PATCH'] {\n  --verb: #8252b9;\n}\n.apd [data-verb='DELETE'] {\n  --verb: #c13242;\n}\n.apd [data-verb='HEAD'] {\n  --verb: #087780;\n}\n.apd [data-verb='OPTIONS'] {\n  --verb: #a33877;\n}\n.apd[data-scheme='dark'] [data-verb] {\n  color: color-mix(in srgb, var(--verb) 46%, var(--ink));\n}\n@container (max-width:620px) {\n  .apd .method-picker {\n    width: 93px;\n  }\n  .apd .method-picker button.pick {\n    padding: 0 8px;\n    gap: 3px;\n  }\n  .apd .body-picker button.pick {\n    min-width: 100px;\n  }\n}\n.apd .prefs {\n  max-width: 740px;\n  margin: auto;\n  padding: clamp(16px, 4cqw, 42px);\n}\n.apd .prefs h1 {\n  font-size: 19px;\n  font-weight: 600;\n  margin: 18px 0 8px;\n}\n.apd .prefs p {\n  color: var(--dim);\n  margin: 6px 0 20px;\n}\n.apd .setting {\n  padding: 12px 16px;\n  display: flex;\n  align-items: center;\n  gap: 20px;\n}\n.apd .setting + .setting {\n  border-top: 1px solid var(--line);\n}\n.apd .prefs .danger {\n  color: var(--dsw-alias-state-error-primary);\n  background: color-mix(in srgb, currentColor 7%, transparent);\n}\n.apd .prefs .danger:hover:not(:disabled) {\n  color: var(--dsw-alias-state-error-primary);\n  background: color-mix(in srgb, currentColor 14%, transparent);\n}\n.apd .prefs-confirm {\n  margin: auto;\n  width: min(400px, calc(100vw - 32px));\n  padding: 20px;\n  border: 1px solid var(--line);\n  border-radius: 14px;\n  color: var(--ink);\n  background: var(--dsw-alias-bg-overlay);\n}\n.apd .prefs-confirm::backdrop {\n  background: rgb(0 0 0 / 32%);\n}\n.apd .prefs-confirm p {\n  margin: 10px 0 20px;\n  line-height: 1.65;\n}\n.apd .prefs-confirm > div {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n}\n.apd .timeout-field {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  color: var(--dim);\n}\n.apd .timeout-field input {\n  width: 82px;\n  border-radius: 8px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  padding: 6px 8px;\n  background: var(--soft);\n  color: var(--ink);\n  text-align: center;\n}\n.apd .timeout-field input:focus {\n  outline: none;\n  border-color: var(--focus);\n  box-shadow: 0 0 0 3px var(--halo);\n}\n.apd .timeout-field input[aria-invalid='true'] {\n  border-color: var(--dsw-alias-state-error-primary);\n}\n.apd .setting div {\n  flex: 1;\n}\n.apd .prefs .setting-title {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n}\n.apd .prefs .setting-title > strong {\n  font-weight: 400;\n}\n.apd .prefs button.switch {\n  width: 42px;\n  height: 24px;\n  display: flex;\n  align-items: center;\n  border-radius: 9px;\n  padding: 3px;\n  --track: color-mix(in srgb, var(--ink) 16%, var(--dsw-alias-bg-base));\n  background: var(--track);\n  box-shadow: inset 0 0 0 1px var(--line);\n}\n.apd[data-scheme='dark'] .prefs button.switch[aria-checked='false'] {\n  --track: color-mix(in srgb, var(--ink) 23%, var(--dsw-alias-bg-base));\n}\n.apd .prefs button.switch[aria-checked='true'] {\n  --track: color-mix(in srgb, var(--blue) 78%, var(--dsw-alias-bg-base));\n  box-shadow: none;\n}\n.apd[data-scheme='dark'] .prefs button.switch[aria-checked='true'] {\n  --track: color-mix(in srgb, var(--blue) 85%, var(--ink));\n}\n.apd .prefs button.switch:hover:not(:disabled) {\n  box-shadow: 0 0 0 4px color-mix(in srgb, var(--track) 18%, transparent);\n}\n.apd .prefs button.switch:focus-visible {\n  outline-offset: 3px;\n}\n.apd .switch-thumb {\n  display: grid;\n  place-items: center;\n  width: 18px;\n  height: 18px;\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-base);\n  color: var(--blue);\n  box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 18%, transparent);\n  transition: transform var(--ease);\n}\n.apd[data-scheme='dark'] .switch-thumb {\n  background: var(--ink);\n  color: var(--dsw-alias-bg-base);\n  box-shadow: none;\n}\n.apd .switch-thumb svg {\n  opacity: 0;\n  transition: opacity var(--ease);\n}\n.apd .switch[aria-checked='true'] .switch-thumb {\n  transform: translateX(18px);\n}\n.apd .switch[aria-checked='true'] .switch-thumb svg {\n  opacity: 1;\n}\n@media (forced-colors: active) {\n  .apd .prefs button.switch {\n    outline: 1px solid ButtonText;\n  }\n  .apd .prefs .switch .switch-thumb {\n    forced-color-adjust: none;\n    background: ButtonText;\n    color: ButtonFace;\n  }\n}\n.apd .prefs footer {\n  margin: 14px 2px;\n  min-height: 24px;\n}\n.apd .version {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  color: var(--dim);\n  font-size: 12px;\n  white-space: nowrap;\n}\n.apd .version small {\n  font: 11px var(--mono);\n  padding: 2px 6px;\n  border-radius: 6px;\n  background: var(--soft);\n}\n@media (forced-colors: active) {\n  .apd :is(input, select, textarea):focus {\n    outline: 2px solid Highlight !important;\n    outline-offset: -3px;\n  }\n}\n";
 
 // src/client/Settings.js
 function Settings({
@@ -807,68 +840,46 @@ function Settings({
   space,
   warn,
   setSettings,
-  setReveal
+  setReveal,
+  available
 }) {
   const [seconds, setSeconds] = (0, import_react4.useState)(String(prefs.timeout));
-  const [expanded, setExpanded] = (0, import_react4.useState)(null);
-  function info(label, id2, hint) {
-    return (0, import_react4.createElement)(
-      "span",
-      { className: "info-wrap" },
-      (0, import_react4.createElement)(
-        "button",
-        {
-          type: "button",
-          className: "setting-info",
-          "aria-label": `${label} · ${t("info")}`,
-          "aria-controls": id2,
-          "aria-expanded": expanded === id2,
-          onClick: () => setExpanded(expanded === id2 ? null : id2)
-        },
-        (0, import_react4.createElement)(
-          "svg",
-          {
-            width: 15,
-            height: 15,
-            viewBox: "0 0 20 20",
-            fill: "none",
-            stroke: "currentColor",
-            strokeWidth: 1.6,
-            "aria-hidden": true
-          },
-          (0, import_react4.createElement)("circle", { cx: 10, cy: 10, r: 8 }),
-          (0, import_react4.createElement)("path", { d: "M10 9.5v4M10 6.5v.1", strokeLinecap: "round" })
-        )
-      ),
-      (0, import_react4.createElement)(
-        "span",
-        {
-          id: id2,
-          hidden: expanded !== id2,
-          className: "inline-hint",
-          tabIndex: 0
-        },
-        hint
-      )
-    );
+  const dialog = (0, import_react4.useRef)(null);
+  const [action2, setAction] = (0, import_react4.useState)(null);
+  const [working, setWorking] = (0, import_react4.useState)(false);
+  function confirmAction(key) {
+    warn("");
+    setAction(key);
+    dialog.current.showModal();
   }
-  function fieldTitle(label, hint, id2) {
-    return (0, import_react4.createElement)("div", { className: "setting-title" }, (0, import_react4.createElement)("strong", null, label), info(label, id2, hint));
+  function fieldTitle(label) {
+    return (0, import_react4.createElement)("div", { className: "setting-title" }, (0, import_react4.createElement)("strong", null, label));
   }
   function close() {
     setSettings(false);
     warn("");
   }
-  async function resetSettings() {
+  async function applyAction() {
+    if (busy || working) return;
+    dialog.current.close();
+    setWorking(true);
     warn("");
     setReveal(false);
-    store.reset();
-    setSeconds(String(DEFAULT_TIMEOUT));
-    await store.settled();
-    if (!store.read().failed) warn("resetDone");
+    try {
+      if (action2 === "clearLocal") {
+        warn(await store.clearLocal() ? "clearDone" : "clearFailed");
+      } else {
+        store.reset();
+        await store.settled();
+        setSeconds(String(store.read().prefs.timeout));
+        warn(store.read().failed ? "failed" : "resetDone");
+      }
+    } finally {
+      setWorking(false);
+    }
   }
   function setting(k) {
-    const disabled = busy || k === "secrets" && !prefs.remember;
+    const disabled = working || busy || k === "secrets" && !prefs.remember || k === "restoreTabs" && !available;
     return (0, import_react4.createElement)(
       "div",
       { key: k, className: "setting" },
@@ -917,10 +928,8 @@ function Settings({
       "data-scheme": scheme,
       onKeyDown: (e) => {
         if (e.key === "Escape") {
-          if (expanded) {
-            if (e.target.id === expanded) e.target.previousElementSibling?.focus();
-            setExpanded(null);
-          } else close();
+          if (dialog.current?.open || working) return;
+          close();
         }
       }
     },
@@ -931,9 +940,12 @@ function Settings({
       (0, import_react4.createElement)(
         "header",
         null,
-        button("back", close, { autoFocus: true }, "← " + t("back")),
+        button("back", close, { autoFocus: true, disabled: working }, "← " + t("back")),
         space,
-        button("reset", resetSettings, { disabled: busy, title: t("resetHint") })
+        button("reset", () => confirmAction("reset"), {
+          disabled: busy || working,
+          title: t("resetHint")
+        })
       ),
       (0, import_react4.createElement)("h1", null, t("networkSettings")),
       (0, import_react4.createElement)(
@@ -942,7 +954,7 @@ function Settings({
         (0, import_react4.createElement)(
           "div",
           { className: "setting" },
-          fieldTitle(t("timeoutLabel"), t("timeoutHint"), "curvo-timeout-hint"),
+          fieldTitle(t("timeoutLabel")),
           (0, import_react4.createElement)(
             "label",
             { className: "timeout-field" },
@@ -952,9 +964,8 @@ function Settings({
               max: MAX_TIMEOUT,
               step: 1,
               value: seconds,
-              disabled: busy,
+              disabled: busy || working,
               "aria-label": t("timeoutLabel"),
-              "aria-describedby": "curvo-timeout-hint",
               "aria-invalid": !validTimeout(Number(seconds)),
               onChange: (e) => {
                 setSeconds(e.target.value);
@@ -973,15 +984,54 @@ function Settings({
           )
         )
       ),
+      (0, import_react4.createElement)("h1", null, t("localStorage")),
+      (0, import_react4.createElement)(
+        "section",
+        null,
+        ...["restoreTabs", "remember", "responses", "secrets"].map(setting),
+        (0, import_react4.createElement)(
+          "div",
+          { className: "setting" },
+          fieldTitle(t("clearLocal")),
+          button("clearAction", () => confirmAction("clearLocal"), {
+            className: "danger",
+            disabled: busy || working || !available,
+            "aria-label": t("clearLocal")
+          })
+        )
+      ),
       (0, import_react4.createElement)("h1", null, t("privacy")),
-      (0, import_react4.createElement)("section", null, ...["remember", "responses", "secrets", "mask", "maskCurl"].map(setting)),
+      (0, import_react4.createElement)("section", null, ...["mask", "maskCurl"].map(setting)),
+      (0, import_react4.createElement)(
+        "dialog",
+        {
+          ref: dialog,
+          className: "prefs-confirm",
+          "aria-labelledby": "curvo-confirm-title",
+          "aria-describedby": "curvo-confirm-detail"
+        },
+        (0, import_react4.createElement)("strong", { id: "curvo-confirm-title" }, action2 && t(action2)),
+        (0, import_react4.createElement)("p", { id: "curvo-confirm-detail" }, action2 && t(action2 + "Hint")),
+        (0, import_react4.createElement)(
+          "div",
+          null,
+          button("dismissAction", () => dialog.current.close()),
+          button(action2 === "clearLocal" ? "clearAction" : "reset", applyAction, {
+            disabled: busy || working,
+            className: "danger"
+          })
+        )
+      ),
       (0, import_react4.createElement)(
         "footer",
         null,
         (0, import_react4.createElement)(
           "span",
-          { role: "status", className: failed ? "bad" : "good" },
-          failed ? t("failed") : note ? t(note) : ""
+          {
+            role: "status",
+            className: failed || note === "clearFailed" || note === "failed" ? "bad" : "good"
+          },
+          working ? t("applying") : note === "clearFailed" ? t(note) : failed ? t("failed") : note ? t(note) : ""
         ),
         space,
         (0, import_react4.createElement)(
@@ -989,7 +1039,7 @@ function Settings({
           { className: "version" },
           (0, import_react4.createElement)(Icon, { size: 15, stroke: "currentColor" }),
           t("title"),
-          (0, import_react4.createElement)("small", null, "v1.0.0")
+          (0, import_react4.createElement)("small", null, "v1.1.0")
         )
       )
     )
@@ -1101,6 +1151,7 @@ function RequestTable({ t, name, f, change, busy, store, masked, button }) {
 // src/client/RequestPanel.js
 function RequestPanel({
   t,
+  cursor,
   f,
   tab,
   setTab,
@@ -1121,8 +1172,28 @@ function RequestPanel({
   space,
   copy
 }) {
+  const area = (0, import_react6.useRef)(null);
+  (0, import_react6.useLayoutEffect)(() => {
+    const el = area.current;
+    if (!el || !cursor) return;
+    const saved = cursor[tab];
+    if (saved) {
+      el.setSelectionRange(saved.start, saved.end);
+      el.scrollTop = saved.top;
+      el.scrollLeft = saved.left;
+    }
+    return () => {
+      cursor[tab] = {
+        start: el.selectionStart,
+        end: el.selectionEnd,
+        top: el.scrollTop,
+        left: el.scrollLeft
+      };
+    };
+  }, [tab, cursor, masked, privateCurl]);
   const tabs = ["params", "requestHeaders", "requestBody", "curl"];
   const editor = tab === "curl" && prefs.maskCurl && !reveal && privateCurl ? (0, import_react6.createElement)("div", { className: "empty" }, t("hidden")) : tab === "curl" ? (0, import_react6.createElement)("textarea", {
+    ref: area,
     className: "curl-editor",
     value: text,
     readOnly: busy,
@@ -1130,9 +1201,18 @@ function RequestPanel({
     spellCheck: false,
     "aria-invalid": !!f.issue && note === f.issue,
     "aria-label": t("curlImport"),
-    onPaste: () => setReveal(false),
+    onPaste: (e) => {
+      setReveal(false);
+      const el = e.currentTarget;
+      const pasted = e.clipboardData.getData("text/plain");
+      if (!busy && pasted.includes("\r\n") && el.selectionStart === 0 && el.selectionEnd === el.value.length) {
+        e.preventDefault();
+        importCurl(pasted);
+      }
+    },
     onChange: (e) => importCurl(e.target.value)
   }) : f.issue ? (0, import_react6.createElement)("div", { className: "empty" }, t("invalid")) : tab === "requestBody" ? (0, import_react6.createElement)("textarea", {
+    ref: area,
     value: f.body,
     readOnly: busy,
     placeholder: t("requestBody"),
@@ -1222,14 +1302,46 @@ function highlight(line, ranges = []) {
     return kind ? (0, import_react7.createElement)("span", { className: "tok-" + kind, key: i }, parts) : parts;
   });
 }
-function JsonView({ pretty, t, wrap, toolbar }) {
+function JsonView({ pretty, t, wrap, toolbar, ui }) {
   const model = (0, import_react7.useMemo)(() => indexJson(pretty), [pretty]);
-  const [closed, setClosed] = (0, import_react7.useState)(/* @__PURE__ */ new Set()), [limit, setLimit] = (0, import_react7.useState)(600);
-  const [searching, setSearching] = (0, import_react7.useState)(false), [term, setTerm] = (0, import_react7.useState)(""), [index, setIndex] = (0, import_react7.useState)(0);
-  const [earlier, setEarlier] = (0, import_react7.useState)(0), [extra, setExtra] = (0, import_react7.useState)(0);
+  const initial = (0, import_react7.useRef)(ui?.json).current;
+  const [closed, setClosed] = (0, import_react7.useState)(() => initial?.closed ?? /* @__PURE__ */ new Set()), [limit, setLimit] = (0, import_react7.useState)(initial?.limit ?? 600);
+  const [searching, setSearching] = (0, import_react7.useState)(initial?.searching ?? false), [term, setTerm] = (0, import_react7.useState)(initial?.term ?? ""), [index, setIndex] = (0, import_react7.useState)(initial?.index ?? 0);
+  const [earlier, setEarlier] = (0, import_react7.useState)(initial?.earlier ?? 0), [extra, setExtra] = (0, import_react7.useState)(initial?.extra ?? 0);
   const tree = (0, import_react7.useRef)(), input = (0, import_react7.useRef)(), findButton = (0, import_react7.useRef)();
-  const debounce = (0, import_react7.useRef)(), composing = (0, import_react7.useRef)(false);
+  const debounce = (0, import_react7.useRef)(), composing = (0, import_react7.useRef)(false), focusSearch = (0, import_react7.useRef)(false);
+  (0, import_react7.useLayoutEffect)(() => {
+    if (ui) ui.json = { closed, limit, searching, term, index, earlier, extra };
+  }, [ui, closed, limit, searching, term, index, earlier, extra]);
+  (0, import_react7.useLayoutEffect)(() => {
+    const box = tree.current;
+    if (!ui) return;
+    if (initial) {
+      box.scrollTop = initial.top ?? 0;
+      box.scrollLeft = initial.left ?? 0;
+    }
+    return () => {
+      const saved = ui.json;
+      if (!saved) return;
+      saved.top = box.scrollTop;
+      saved.left = box.scrollLeft;
+      const typed = input.current?.value;
+      if (saved.searching && typed !== void 0 && typed !== saved.term) {
+        Object.assign(saved, { term: typed, index: 0, earlier: 0, extra: 0, locate: true });
+      }
+    };
+  }, [ui, initial]);
   (0, import_react7.useEffect)(() => () => clearTimeout(debounce.current), []);
+  function openSearch() {
+    focusSearch.current = !input.current;
+    setSearching(true);
+    input.current?.focus();
+    input.current?.select();
+  }
+  (0, import_react7.useLayoutEffect)(() => {
+    if (searching && focusSearch.current) input.current?.focus();
+    focusSearch.current = false;
+  }, [searching]);
   function commit(value) {
     clearTimeout(debounce.current);
     setTerm(value);
@@ -1269,13 +1381,11 @@ function JsonView({ pretty, t, wrap, toolbar }) {
   (0, import_react7.useEffect)(() => {
     const panel = tree.current.closest(".apd");
     function keydown(e) {
-      if (e.isComposing || e.defaultPrevented) return;
+      if (e.isComposing || e.defaultPrevented || tree.current?.closest("[inert]")) return;
       if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "f") {
         e.preventDefault();
         e.stopPropagation();
-        setSearching(true);
-        input.current?.focus();
-        input.current?.select();
+        openSearch();
       } else if (e.key === "Escape" && input.current) {
         e.preventDefault();
         e.stopPropagation();
@@ -1285,7 +1395,12 @@ function JsonView({ pretty, t, wrap, toolbar }) {
     panel?.addEventListener("keydown", keydown, true);
     return () => panel?.removeEventListener("keydown", keydown, true);
   }, []);
+  const restored = (0, import_react7.useRef)(!!initial && !initial.locate);
   (0, import_react7.useEffect)(() => {
+    if (restored.current) {
+      restored.current = false;
+      return;
+    }
     if (line < 0) return;
     const box = tree.current, mark = box.querySelector("mark.current");
     if (!mark) return;
@@ -1299,7 +1414,10 @@ function JsonView({ pretty, t, wrap, toolbar }) {
     else next.add(i);
     setClosed(next);
   }
+  let remaining = 2048;
   const render = ({ i, folded, end }) => {
+    const ranges = findRanges(model.lines[i], search, i, index, i === line ? 256 : remaining);
+    if (i !== line) remaining -= ranges.length;
     const title = t(folded ? "open" : "fold") + " · " + (i + 1);
     return (0, import_react7.createElement)(
       "div",
@@ -1321,7 +1439,7 @@ function JsonView({ pretty, t, wrap, toolbar }) {
       (0, import_react7.createElement)(
         "span",
         { className: "code" },
-        highlight(model.lines[i], findRanges(model.lines[i], search, i, index)),
+        highlight(model.lines[i], ranges),
         folded && (0, import_react7.createElement)(
           "button",
           { type: "button", className: "ellipsis", title, onClick: () => toggle(i) },
@@ -1333,7 +1451,7 @@ function JsonView({ pretty, t, wrap, toolbar }) {
   };
   return [
     toolbar(
-      action(t, "findJson", () => searching ? dismiss() : setSearching(true), {
+      action(t, "findJson", () => searching ? dismiss() : openSearch(), {
         ref: findButton,
         "aria-pressed": searching,
         title: "⌘ / Ctrl + F"
@@ -1354,7 +1472,7 @@ function JsonView({ pretty, t, wrap, toolbar }) {
         { key: "find", className: "json-find", role: "search" },
         (0, import_react7.createElement)("input", {
           ref: input,
-          autoFocus: true,
+          defaultValue: term,
           autoComplete: "off",
           spellCheck: false,
           "aria-label": t("findJson"),
@@ -1418,6 +1536,7 @@ function JsonView({ pretty, t, wrap, toolbar }) {
 function ResponsePanel({
   t,
   result,
+  previousResponse,
   error,
   busy,
   full,
@@ -1435,21 +1554,50 @@ function ResponsePanel({
   content,
   spec,
   copy,
-  feedback
+  feedback,
+  ui
 }) {
+  const textView = (0, import_react8.useRef)(null);
+  function recordScroll(box) {
+    if (!ui) return;
+    const positions = ui.responseScroll ??= {};
+    positions[active] = { top: box.scrollTop, left: box.scrollLeft };
+  }
+  (0, import_react8.useLayoutEffect)(() => {
+    const box = textView.current;
+    if (!ui || !box) return;
+    const positions = ui.responseScroll ??= {};
+    box.scrollTop = positions[active]?.top ?? 0;
+    box.scrollLeft = positions[active]?.left ?? 0;
+    return () => {
+      if (box.isConnected) recordScroll(box);
+    };
+  }, [active, result, ui]);
   const suffix = result?.truncated ? "+" : "";
+  const showStats = result && !busy;
   const info = (0, import_react8.createElement)(
     "div",
     { className: "line" },
     (0, import_react8.createElement)("strong", null, t("response")),
+    result && !busy && (error || previousResponse) && (0, import_react8.createElement)(
+      "small",
+      {
+        className: "previous-note warn",
+        role: "status",
+        title: error ? error + " " + t("keptResponse") : t("keptResponse")
+      },
+      t(error ? "keptResponse" : "previousResponse"),
+      " ",
+      error
+    ),
     space,
-    result && (0, import_react8.createElement)(
+    showStats && (0, import_react8.createElement)(
       "b",
       { className: "pill " + (result.status >= 400 ? "bad" : result.status >= 300 ? "warn" : "good") },
       `${result.status} ${result.reason}`
     ),
-    result && (0, import_react8.createElement)("small", null, `${result.ms} ms`),
-    result && (0, import_react8.createElement)(
+    showStats && (0, import_react8.createElement)("small", null, `${result.ms} ms`),
+    showStats && (0, import_react8.createElement)(
       "small",
       { title: `${result.bytes.toLocaleString()} B${suffix}` },
       byteSize(result.bytes) + suffix
@@ -1485,55 +1633,1439 @@ function ResponsePanel({
       { disabled: !content }
     )
   );
-  const response = result ? (0, import_react8.createElement)(
-    "section",
-    { className: "response-panel" },
-    info,
-    active === "pretty" ? (0, import_react8.createElement)(JsonView, { pretty, t, wrap, toolbar }) : toolbar(),
+  const body = result ? (0, import_react8.createElement)(
+    "div",
+    { className: "response-content", inert: busy ? true : void 0 },
+    active === "pretty" ? (0, import_react8.createElement)(JsonView, { pretty, t, wrap, toolbar, ui }) : toolbar(),
     result.truncated && active === "raw" && (0, import_react8.createElement)("div", { className: "alert warn" }, t("truncated")),
     active !== "pretty" && (0, import_react8.createElement)(
       "pre",
-      { key: active, tabIndex: 0, style: { whiteSpace: wrap ? "pre-wrap" : "pre" } },
+      {
+        key: active,
+        ref: textView,
+        onScroll: (event) => recordScroll(event.currentTarget),
+        tabIndex: 0,
+        style: { whiteSpace: wrap ? "pre-wrap" : "pre" }
+      },
       content || t("none")
-    ),
-    feedback
+    )
   ) : (0, import_react8.createElement)(
-    "section",
-    { className: "response-panel" },
-    info,
-    busy && (0, import_react8.createElement)("progress", { "aria-label": t("busy") }),
+    "div",
+    { className: "response-content" },
     (0, import_react8.createElement)(
       "div",
       { className: "empty", role: "status" },
       error ? (0, import_react8.createElement)("span", { className: "bad" }, error) : (0, import_react8.createElement)("div", null, (0, import_react8.createElement)("b", null, "{ }"), t(busy ? "busy" : "empty"))
+    )
+  );
+  return (0, import_react8.createElement)(
+    "section",
+    { className: "response-panel", "aria-busy": busy },
+    info,
+    (0, import_react8.createElement)(
+      "div",
+      { className: "response-stage" },
+      body,
+      busy && (0, import_react8.createElement)(
+        "div",
+        { className: "response-mask" },
+        (0, import_react8.createElement)("div", { className: "response-progress", role: "progressbar", "aria-label": t("busy") })
+      )
     ),
     feedback
   );
-  return response;
 }
 
+// src/client/RequestTabs.js
+var import_react9 = require("react");
+function symbol(path, size = 16) {
+  return (0, import_react9.createElement)(
+    "svg",
+    {
+      width: size,
+      height: size,
+      viewBox: "0 0 24 24",
+      stroke: "currentColor",
+      fill: "none",
+      strokeWidth: 1.8,
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      "aria-hidden": true
+    },
+    (0, import_react9.createElement)("path", { d: path })
+  );
+}
+function Rename({ t, tab, done }) {
+  const completed = (0, import_react9.useRef)(false);
+  function finish(value) {
+    if (completed.current) return;
+    completed.current = true;
+    done(value?.trim());
+  }
+  return (0, import_react9.createElement)("input", {
+    autoFocus: true,
+    defaultValue: tab.title,
+    maxLength: 80,
+    spellCheck: false,
+    "aria-label": t("rtRename"),
+    placeholder: t("rtAutomatic"),
+    title: t("rtAutomatic"),
+    onFocus: (e) => e.target.select(),
+    onBlur: (e) => finish(e.target.value),
+    onKeyDown: (e) => {
+      e.stopPropagation();
+      if (e.nativeEvent.isComposing) return;
+      if (e.key === "Escape" || e.key === "Enter") {
+        e.preventDefault();
+        finish(e.key === "Enter" ? e.currentTarget.value : void 0);
+      }
+    }
+  });
+}
+function Menu({ anchor, children, label, dismiss }) {
+  const ref = (0, import_react9.useRef)(null);
+  (0, import_react9.useLayoutEffect)(() => {
+    const el = ref.current, win = el.ownerDocument.defaultView;
+    function hide() {
+      dismiss(false);
+    }
+    function sync() {
+      if (!el.matches(":popover-open")) hide();
+    }
+    function scroll(e) {
+      if (!el.contains(e.target)) hide();
+    }
+    el.showPopover();
+    const width = el.offsetWidth, height = el.offsetHeight;
+    el.style.left = Math.max(8, Math.min(anchor.x, win.innerWidth - width - 8)) + "px";
+    const top = anchor.y + height + 8 <= win.innerHeight ? anchor.y : anchor.above - height;
+    el.style.top = Math.max(8, Math.min(top, win.innerHeight - height - 8)) + "px";
+    const first = el.querySelector("[aria-current=true]") || el.querySelector("button:enabled");
+    first?.focus({ preventScroll: true });
+    if (first) el.scrollTop = Math.max(0, first.offsetTop - el.clientHeight / 2);
+    el.addEventListener("toggle", sync);
+    win.addEventListener("resize", hide);
+    win.addEventListener("scroll", scroll, true);
+    return () => {
+      win.removeEventListener("resize", hide);
+      win.removeEventListener("scroll", scroll, true);
+      el.removeEventListener("toggle", sync);
+      if (el.matches(":popover-open")) el.hidePopover();
+    };
+  }, [anchor]);
+  function keys(e) {
+    e.stopPropagation();
+    const items = [...ref.current.querySelectorAll("button:enabled")];
+    const i = items.indexOf(e.target);
+    if (e.key === "Tab") return dismiss(true);
+    if (e.key === "Escape") {
+      e.preventDefault();
+      return dismiss(true);
+    }
+    const index = { ArrowUp: i - 1, ArrowDown: i + 1, Home: 0, End: items.length - 1 }[e.key];
+    if (!Number.isInteger(index)) return;
+    e.preventDefault();
+    items[(index + items.length) % items.length]?.focus();
+  }
+  return (0, import_react9.createElement)(
+    "div",
+    { ref, popover: "auto", className: "rt-menu", role: "menu", "aria-label": label, onKeyDown: keys },
+    children
+  );
+}
+function RequestTabs({ t, tabs, active, onAction }) {
+  const rail = (0, import_react9.useRef)(null), drag = (0, import_react9.useRef)(null), lastMenu = (0, import_react9.useRef)(null);
+  const [menu, setMenu] = (0, import_react9.useState)(null), [editing, setEditing] = (0, import_react9.useState)(null), [drop, setDrop] = (0, import_react9.useState)(null);
+  const full = tabs.length >= 10;
+  const order = JSON.stringify(tabs.map((tab) => tab.id));
+  function tabButton(id2) {
+    return [...rail.current.querySelectorAll("[role=tab]")].find((el) => el.dataset.id === String(id2));
+  }
+  (0, import_react9.useLayoutEffect)(() => {
+    const el = tabButton(active)?.parentElement;
+    if (!el) return;
+    const area = rail.current.getBoundingClientRect(), rect = el.getBoundingClientRect();
+    if (rect.left < area.left) rail.current.scrollLeft += rect.left - area.left;
+    else if (rect.right > area.right) rail.current.scrollLeft += rect.right - area.right;
+  }, [active, order, editing]);
+  (0, import_react9.useEffect)(() => {
+    const el = rail.current;
+    function wheel(e) {
+      if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+      const before = el.scrollLeft;
+      el.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 24 : 1);
+      if (el.scrollLeft !== before) e.preventDefault();
+    }
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, []);
+  function dismiss(restore) {
+    setMenu(null);
+    if (restore) menu?.trigger.focus({ preventScroll: true });
+  }
+  function openMenu(e, id2, context = false) {
+    e.preventDefault();
+    e.stopPropagation();
+    const trigger = e.currentTarget, rect = trigger.getBoundingClientRect();
+    if (!context && e.detail > 0 && lastMenu.current === trigger) {
+      lastMenu.current = null;
+      return dismiss(false);
+    }
+    const atPoint = context && (e.clientX || e.clientY);
+    setMenu({
+      id: id2,
+      trigger,
+      x: atPoint ? e.clientX : rect.left,
+      y: atPoint ? e.clientY : rect.bottom + 5,
+      above: atPoint ? e.clientY : rect.top - 5
+    });
+  }
+  function act(action2, id2) {
+    dismiss(false);
+    if (action2 === "rename") return setEditing(id2);
+    onAction(action2, id2);
+  }
+  function keydown(e, tab, i) {
+    const index = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (Number.isInteger(index)) {
+      const target = tabs[(index + tabs.length) % tabs.length];
+      if (e.altKey) onAction("move", tab.id, target.id);
+      else {
+        onAction("select", target.id);
+        tabButton(target.id)?.focus({ preventScroll: true });
+      }
+    } else if (e.key === "F2") act("rename", tab.id);
+    else if (e.key === "Delete") act("close", tab.id);
+    else if (e.key === "ContextMenu" || e.shiftKey && e.key === "F10") openMenu(e, tab.id, true);
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  function status(tab) {
+    if (tab.busy) return null;
+    const key = tab.unread === "error" ? "rtError" : tab.unread === "ok" ? "rtSuccess" : null;
+    return key ? (0, import_react9.createElement)("span", { className: `rt-status ${key}`, role: "img", "aria-label": t(key), title: t(key) }) : null;
+  }
+  function endDrag() {
+    drag.current = null;
+    setDrop(null);
+  }
+  function renderTab(tab, i) {
+    const { id: id2, title, method } = tab, current = id2 === active;
+    const close = t("rtClose") + " · " + title;
+    return (0, import_react9.createElement)(
+      "div",
+      {
+        key: id2,
+        className: "rt-item" + (current ? " current" : "") + (drop === id2 ? " target" : ""),
+        role: "presentation",
+        draggable: editing === null,
+        onDragStart: (e) => {
+          drag.current = id2;
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("application/x-curvo-tab", String(id2));
+        },
+        onDragOver: (e) => {
+          if (drag.current === null) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+          setDrop(id2);
+          const rect = rail.current.getBoundingClientRect();
+          if (e.clientX < rect.left + 24) rail.current.scrollLeft -= 18;
+          else if (e.clientX > rect.right - 24) rail.current.scrollLeft += 18;
+        },
+        onDrop: (e) => {
+          const from = drag.current;
+          if (from === null) return;
+          e.preventDefault();
+          endDrag();
+          if (from !== id2) onAction("move", from, id2);
+        },
+        onDragEnd: endDrag
+      },
+      editing === id2 ? (0, import_react9.createElement)(Rename, {
+        t,
+        tab,
+        done: (value) => {
+          setEditing(null);
+          if (value !== void 0 && value !== title) onAction("rename", id2, value);
+        }
+      }) : (0, import_react9.createElement)(
+        "button",
+        {
+          type: "button",
+          className: "rt-tab",
+          role: "tab",
+          "data-id": id2,
+          "aria-selected": current,
+          "aria-busy": tab.busy,
+          tabIndex: current ? 0 : -1,
+          title: method + " " + title,
+          onClick: () => onAction("select", id2),
+          onDoubleClick: () => act("rename", id2),
+          onContextMenu: (e) => openMenu(e, id2, true),
+          onKeyDown: (e) => keydown(e, tab, i)
+        },
+        (0, import_react9.createElement)("span", { "data-verb": method }, method),
+        (0, import_react9.createElement)("span", { className: "rt-name" }, title),
+        status(tab)
+      ),
+      (0, import_react9.createElement)(
+        "button",
+        {
+          type: "button",
+          className: "rt-close",
+          title: close,
+          "aria-label": close,
+          tabIndex: current ? 0 : -1,
+          onClick: () => act("close", id2)
+        },
+        symbol(glyphs.remove, 14)
+      )
+    );
+  }
+  function tools(id2) {
+    const i = tabs.findIndex((tab) => tab.id === id2);
+    const actions = [
+      ["new", "rtNew", full],
+      ["duplicate", "rtDuplicate", full],
+      ["rename", "rtRename"],
+      ["copy", "rtCopy"],
+      ["close", "rtClose"],
+      ["others", "rtOthers", tabs.length < 2],
+      ["right", "rtRight", i === tabs.length - 1]
+    ];
+    return actions.map(
+      ([action2, label, disabled]) => (0, import_react9.createElement)(
+        "button",
+        {
+          type: "button",
+          key: action2,
+          role: "menuitem",
+          tabIndex: -1,
+          disabled,
+          title: disabled && full && ["new", "duplicate"].includes(action2) ? t("rtLimit") : void 0,
+          className: action2 === "close" ? "rt-separate" : "",
+          onClick: () => act(action2, id2)
+        },
+        t(label)
+      )
+    );
+  }
+  function allTabs() {
+    return tabs.map(
+      (tab) => (0, import_react9.createElement)(
+        "button",
+        {
+          key: tab.id,
+          type: "button",
+          role: "menuitem",
+          tabIndex: -1,
+          "aria-current": tab.id === active,
+          title: tab.title,
+          onClick: () => act("select", tab.id)
+        },
+        (0, import_react9.createElement)("span", { "data-verb": tab.method }, tab.method),
+        (0, import_react9.createElement)("span", { className: "rt-name" }, tab.title),
+        status(tab),
+        tab.id === active && symbol("M5 12l4 4L19 6")
+      )
+    );
+  }
+  function menuButton(id2, label, icon) {
+    return (0, import_react9.createElement)(
+      "button",
+      {
+        type: "button",
+        className: "rt-tool rt-list",
+        "aria-label": t(label),
+        title: t(label),
+        "aria-haspopup": "menu",
+        "aria-expanded": !!menu && menu.id === id2,
+        onPointerDown: (e) => {
+          lastMenu.current = menu?.trigger === e.currentTarget ? e.currentTarget : null;
+        },
+        onClick: (e) => openMenu(e, id2)
+      },
+      icon
+    );
+  }
+  return (0, import_react9.createElement)(
+    "div",
+    { className: "request-tabs" },
+    (0, import_react9.createElement)(
+      "div",
+      { className: "rt-rail", ref: rail, role: "tablist", "aria-label": t("rtTabs") },
+      tabs.map(renderTab)
+    ),
+    (0, import_react9.createElement)(
+      "button",
+      {
+        type: "button",
+        className: "rt-tool",
+        "aria-label": t("rtNew"),
+        title: t(full ? "rtLimit" : "rtNew"),
+        disabled: full,
+        onClick: () => act("new", active)
+      },
+      symbol(glyphs.addRow)
+    ),
+    menuButton(null, "rtList", symbol("M5 9l7 7 7-7")),
+    menu && (0, import_react9.createElement)(
+      Menu,
+      { anchor: menu, dismiss, label: t(menu.id === null ? "rtList" : "rtActions") },
+      menu.id === null ? allTabs() : tools(menu.id)
+    )
+  );
+}
+
+// src/client/store.js
+async function vault(action2, ref, headers, tabId = "primary") {
+  const r = await fetch("/curvo/send", {
+    method: "POST",
+    headers: { "X-Curvo": "send", "X-Curvo-Operation": "vault" },
+    body: JSON.stringify({ action: action2, ref, headers, tabId }),
+    signal: AbortSignal.timeout(8e3)
+  });
+  if (!r.ok) throw Error("storage");
+  return r.json();
+}
+function latest(storage, transfer = vault, canPersist = () => true) {
+  const key = "dsh.curvo.request.v2", responseKey = "dsh.curvo.response.v2", previous = "dsh.curvo.latest.v1", legacy = "dsh.api-desk.latest.v1", config2 = "dsh.curvo.settings.v1", listeners = /* @__PURE__ */ new Set();
+  let scheduled = null, delay, storedResult = null;
+  const defaults = {
+    timeout: DEFAULT_TIMEOUT,
+    remember: true,
+    responses: true,
+    secrets: false,
+    mask: false,
+    maskCurl: false
+  };
+  let prefs = { ...defaults }, ref = null, queue = Promise.resolve(), pending = null, alive = true;
+  let state = { text: "", result: null, error: "", busy: false, failed: false, prefs };
+  function emit() {
+    if (alive) listeners.forEach((fn) => fn());
+  }
+  const cleanup2 = "dsh.curvo.pending-clear";
+  function sync(action2, token, headers) {
+    if (action2 === "clear") storage().setItem(cleanup2, token);
+    queue = queue.then(async () => {
+      await transfer(action2, token, headers);
+      if (action2 === "clear" && storage().getItem(cleanup2) === token) storage().removeItem(cleanup2);
+    }).catch(() => {
+      state = { ...state, failed: true };
+      emit();
+    });
+  }
+  function persistResponse() {
+    const db = storage(), result = canPersist() && prefs.responses ? state.result : null;
+    if (!result) {
+      db.removeItem(responseKey);
+      storedResult = null;
+      return;
+    }
+    if (result === storedResult) return;
+    const output = {
+      status: result.status,
+      reason: result.reason,
+      ms: result.ms,
+      bytes: result.bytes,
+      truncated: result.truncated,
+      raw: result.raw,
+      headers: result.headers.split("\n").filter((line) => !sensitive(line.split(":", 1)[0])).join("\n")
+    };
+    if (prefs.remember && result.request?.url) output.exportStem = exportStem(result.request.url);
+    else if (prefs.remember && result.exportStem) output.exportStem = result.exportStem;
+    db.setItem(responseKey, JSON.stringify(output));
+    storedResult = result;
+  }
+  function persistRequest(draft, clear = false) {
+    const db = storage();
+    const { text, form } = draft;
+    const parsed = decode(text), f = form || parsed;
+    const keep = canPersist() && prefs.remember && !clear;
+    if (keep && (!text.trim() || parsed.issue)) {
+      if (!prefs.secrets && ref) {
+        sync("clear", ref);
+        ref = null;
+        const saved = JSON.parse(db.getItem(key) || "null");
+        if (saved) db.setItem(key, JSON.stringify({ ...saved, ref: null, excluded: true }));
+      }
+      return;
+    }
+    const hidden = keep ? f.headers.filter((row) => enabled(row) && sensitive(row[0])) : [];
+    const clean = keep && hidden.length ? encode({ ...f, headers: f.headers.filter(([k]) => !sensitive(k)) }) : keep ? text : "";
+    const nextRef = hidden.length && prefs.secrets ? ref || crypto.randomUUID() : null;
+    const record = { text: clean, ref: nextRef, excluded: !!hidden.length && !nextRef };
+    if (nextRef)
+      record.secretPositions = f.headers.filter((row) => enabled(row) || !sensitive(row[0])).flatMap(([name], i) => sensitive(name) ? [i] : []);
+    if (keep) {
+      record.offQuery = inactiveRows(f.query);
+      record.offHeaders = inactiveRows(f.headers.filter(([k]) => !sensitive(k)));
+    }
+    state.excluded = record.excluded;
+    if (ref && !nextRef) sync("clear", ref);
+    else if (db.getItem(cleanup2)) sync("clear", db.getItem(cleanup2));
+    if (clean) db.setItem(key, JSON.stringify(record));
+    else db.removeItem(key);
+    ref = nextRef;
+    if (ref) sync("save", ref, hidden);
+  }
+  function cancelWrite() {
+    clearTimeout(delay);
+    scheduled = null;
+  }
+  function flush() {
+    if (!scheduled) return;
+    const draft = scheduled;
+    cancelWrite();
+    state = { ...state, saving: false };
+    try {
+      persistRequest(draft);
+    } catch {
+      state.failed = true;
+    }
+    emit();
+  }
+  function persist(clear = false) {
+    cancelWrite();
+    state.saving = false;
+    state.memory = !prefs.remember || !state.text.trim() || !!decode(state.text).issue;
+    persistRequest(state, clear);
+    persistResponse();
+    storage().removeItem(previous);
+    storage().removeItem(legacy);
+  }
+  try {
+    const retry = storage().getItem(cleanup2);
+    if (retry) sync("clear", retry);
+    const stored = JSON.parse(storage().getItem(config2) || "{}");
+    for (const k of Object.keys(defaults)) if (typeof stored?.[k] === "boolean") prefs[k] = stored[k];
+    prefs.timeout = timeoutSeconds(stored?.timeout);
+    if (stored?.temp === true)
+      Object.assign(prefs, { remember: false, responses: false, secrets: false });
+    const old = storage().getItem(previous) || storage().getItem(legacy);
+    const item = JSON.parse(storage().getItem(key) || old || "null");
+    const output = JSON.parse(storage().getItem(responseKey) || "null") || item?.result;
+    if (prefs.responses && typeof output?.raw === "string" && typeof output.headers === "string") {
+      state.result = output;
+      state.previousResponse = true;
+      if (!old) storedResult = output;
+    }
+    if (item && typeof item.text === "string") {
+      if (prefs.remember) state.text = item.text;
+      ref = item.ref || null;
+      state.excluded = item.excluded;
+      if (state.text && (item.offHeaders?.length || item.offQuery?.length)) {
+        const draft = decode(state.text);
+        if (!draft.issue) {
+          restoreRows(draft.query, item.offQuery);
+          if (item.offHeaders?.some(([, k]) => isType([k])))
+            draft.headers = draft.headers.filter(enabled);
+          restoreRows(draft.headers, item.offHeaders);
+          state.form = draft;
+        }
+      }
+      if (ref && prefs.secrets && state.text) {
+        if (old) {
+          const { result: ignored, ...request } = item;
+          storage().setItem(key, JSON.stringify(request));
+          persistResponse();
+          storage().removeItem(previous);
+          storage().removeItem(legacy);
+        }
+        state.loading = true;
+        queue = queue.then(() => transfer("load", ref)).then(({ headers }) => {
+          if (!alive) return;
+          const f = state.form || decode(state.text);
+          if (f.issue) throw Error("invalid");
+          headers.forEach((row, i) => {
+            const pos = item.secretPositions?.[i];
+            if (Number.isInteger(pos) && pos >= 0) f.headers.splice(pos, 0, row);
+            else f.headers.push(row);
+          });
+          state = { ...state, form: f, text: encode(f) };
+        }).catch(() => {
+          state = { ...state, failed: true };
+        }).finally(() => {
+          state = { ...state, loading: false };
+          emit();
+        });
+      } else if (old || ref || stored?.temp) persist();
+    }
+    if (stored?.temp !== void 0) storage().setItem(config2, JSON.stringify(prefs));
+  } catch {
+    state.failed = true;
+  }
+  function save(text, result = null, error = "", busy = false, form = state.form, clear = false) {
+    const previousResponse = !!result && result === state.result && (state.previousResponse || !!error || busy);
+    state = { text, result, previousResponse, error, busy, failed: false, form, prefs };
+    try {
+      persist(clear);
+    } catch {
+      state.failed = true;
+    }
+    emit();
+  }
+  function edit(text, form) {
+    if (pending) return;
+    const valid = prefs.remember && !!text.trim() && !decode(text).issue;
+    state = {
+      ...state,
+      previousResponse: !!state.result,
+      text,
+      form: form || null,
+      memory: !valid,
+      saving: valid
+    };
+    if (valid) {
+      cancelWrite();
+      scheduled = { text, form };
+      delay = setTimeout(flush, 350);
+    } else if (scheduled) flush();
+    emit();
+  }
+  function updateDraft(next) {
+    edit(encode(next), next);
+  }
+  return {
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    read: () => state,
+    restoreSnapshot(snapshot) {
+      if (pending) return;
+      state = {
+        ...state,
+        result: snapshot.result,
+        previousResponse: snapshot.previousResponse || snapshot.busy
+      };
+      save(snapshot.text, snapshot.result, snapshot.error, false, snapshot.form || null);
+    },
+    refreshStorage() {
+      storedResult = null;
+      save(state.text, state.result, state.error, state.busy);
+    },
+    discard() {
+      pending?.abort();
+      pending = null;
+      save("", null, "", false, null, true);
+      alive = false;
+      listeners.clear();
+    },
+    flush,
+    settled: () => {
+      flush();
+      return queue;
+    },
+    reset() {
+      if (state.loading || pending) return;
+      prefs = { ...defaults };
+      state = { ...state, prefs, failed: false };
+      try {
+        persist();
+        storage().removeItem(config2);
+      } catch {
+        state.failed = true;
+      }
+      emit();
+    },
+    configure(k, value) {
+      if (state.loading || pending || !Object.hasOwn(defaults, k)) return;
+      if (k === "timeout" && !validTimeout(value)) return;
+      prefs = { ...prefs, [k]: value };
+      if (!prefs.remember) {
+        prefs.secrets = false;
+        storedResult = null;
+      }
+      state = { ...state, prefs, failed: false };
+      try {
+        if (k !== "timeout") persist();
+        storage().setItem(config2, JSON.stringify(prefs));
+      } catch {
+        state.failed = true;
+      }
+      emit();
+    },
+    edit,
+    clear() {
+      if (!pending) save("", null, "", false, null, true);
+    },
+    toggleRows(form, name, on, index) {
+      const rows = form[name].map((row, i) => {
+        if (index !== void 0 && i !== index) return row;
+        if (name === "headers" && isManaged(row[0])) return row;
+        if (!on) return copyPair(row, [row[0], row[1], false]);
+        if (name === "headers" && isType(row) && !row[1].trim()) return [row[0], types.formData];
+        return copyPair(row, row.slice(0, 2));
+      });
+      updateDraft(
+        name === "query" ? { ...form, query: rows, url: withParams(form.url, rows) } : { ...form, headers: rows }
+      );
+    },
+    setType(form, type) {
+      updateDraft({ ...form, headers: typedHeaders(form.headers, type) });
+    },
+    formatBody(form) {
+      if (pending) return;
+      const body = format(form.body);
+      if (!body || body === form.body) return;
+      updateDraft({ ...form, body });
+    },
+    start() {
+      if (pending || !state.text.trim()) return;
+      pending = new AbortController();
+      save(state.text, state.result, "", true);
+      return pending;
+    },
+    finish(ac, result, error) {
+      if (ac !== pending) return;
+      pending = null;
+      save(state.text, result ?? state.result, error);
+    },
+    cancel() {
+      pending?.abort();
+    },
+    dispose() {
+      alive = false;
+      flush();
+      pending?.abort();
+      pending = null;
+      listeners.clear();
+    }
+  };
+}
+
+// src/client/tabPersistence.js
+var DATABASE = "dsh.curvo.tabs.v1";
+var STORE = "records";
+var INDEX = "index";
+function copyIndex(index) {
+  if (!index || !Array.isArray(index.tabs) || !index.tabs.length) return null;
+  const ids = /* @__PURE__ */ new Set();
+  const tabs = index.tabs.map(({ id: id2, title, tab, view }) => {
+    if (typeof id2 !== "string" || !id2 || ids.has(id2)) throw Error("Invalid Curvo tab ID");
+    ids.add(id2);
+    return { id: id2, title, tab, view };
+  });
+  return { tabs, active: ids.has(index.active) ? index.active : tabs[0].id };
+}
+function openDatabase(factory) {
+  return new Promise((resolve, reject) => {
+    const request = factory.open(DATABASE, 1);
+    let blocked = false;
+    request.onupgradeneeded = () => request.result.createObjectStore(STORE);
+    request.onsuccess = () => {
+      if (blocked) request.result.close();
+      else resolve(request.result);
+    };
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => {
+      blocked = true;
+      reject(Error("Curvo tab storage upgrade blocked"));
+    };
+  });
+}
+function transaction(db, mode2, run) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, mode2);
+    let request;
+    tx.oncomplete = () => resolve(request?.result);
+    tx.onabort = () => reject(tx.error || Error("Curvo tab storage aborted"));
+    try {
+      request = run(tx.objectStore(STORE));
+    } catch (error) {
+      tx.abort();
+      reject(error);
+    }
+  });
+}
+async function openTabStorage({
+  onError,
+  factory = globalThis.indexedDB,
+  keyRange = globalThis.IDBKeyRange
+} = {}) {
+  if (!factory || !keyRange) throw Error("IndexedDB unavailable");
+  const db = await openDatabase(factory);
+  const rows = /* @__PURE__ */ new Map();
+  const dirtyKeys = /* @__PURE__ */ new WeakMap();
+  const pending = /* @__PURE__ */ new Set();
+  let index = null, disposed = false, failed = false;
+  function values(id2) {
+    if (!rows.has(id2)) rows.set(id2, /* @__PURE__ */ new Map());
+    return rows.get(id2);
+  }
+  try {
+    for (const record of await transaction(db, "readonly", (store) => store.getAll())) {
+      if (record.index) index = copyIndex(record.index);
+      else if (typeof record.id === "string" && typeof record.key === "string" && typeof record.value === "string") {
+        values(record.id).set(record.key, record.value);
+      }
+    }
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+  db.onversionchange = () => db.close();
+  function write(run, invalidate) {
+    if (disposed) return;
+    const job = transaction(db, "readwrite", run).catch((error) => {
+      failed = true;
+      invalidate?.();
+      if (!disposed) onError?.(error);
+    }).finally(() => pending.delete(job));
+    pending.add(job);
+  }
+  async function settled() {
+    while (pending.size) await Promise.all([...pending]);
+    const ok = !failed;
+    failed = false;
+    return ok;
+  }
+  function writeIndex(store, next) {
+    if (next) store.put({ index: next }, INDEX);
+    else store.delete(INDEX);
+  }
+  return {
+    getIndex: () => copyIndex(index),
+    setIndex(next) {
+      if (disposed) return;
+      const snapshot = copyIndex(next);
+      index = snapshot;
+      write((store) => writeIndex(store, snapshot));
+    },
+    forTab(id2) {
+      if (typeof id2 !== "string" || !id2) throw Error("Invalid Curvo tab ID");
+      const data = values(id2);
+      if (!dirtyKeys.has(data)) dirtyKeys.set(data, /* @__PURE__ */ new Set());
+      const dirty = dirtyKeys.get(data);
+      const live = () => !disposed && rows.get(id2) === data;
+      return {
+        getItem: (key) => live() ? data.get(key) ?? null : null,
+        setItem(key, value) {
+          if (!live()) return;
+          value = String(value);
+          if (data.get(key) === value && !dirty.has(key)) return;
+          data.set(key, value);
+          dirty.delete(key);
+          write(
+            (store) => store.put({ id: id2, key, value }, [id2, key]),
+            () => dirty.add(key)
+          );
+        },
+        removeItem(key) {
+          if (!live() || !data.delete(key) && !dirty.has(key)) return;
+          dirty.delete(key);
+          write(
+            (store) => store.delete([id2, key]),
+            () => dirty.add(key)
+          );
+        }
+      };
+    },
+    remove(id2) {
+      if (disposed) return;
+      rows.get(id2)?.clear();
+      rows.delete(id2);
+      const pos = index?.tabs.findIndex((tab) => tab.id === id2) ?? -1;
+      if (pos >= 0) {
+        const tabs = index.tabs.filter((tab) => tab.id !== id2);
+        const active = index.active === id2 ? (tabs[pos] ?? tabs[pos - 1])?.id : index.active;
+        index = tabs.length ? { active, tabs } : null;
+      }
+      const snapshot = index;
+      write((store) => {
+        store.delete(keyRange.bound([id2], [id2, []], false, true));
+        if (pos >= 0) writeIndex(store, snapshot);
+      });
+    },
+    clear(next = null) {
+      if (disposed) return;
+      const snapshot = copyIndex(next);
+      for (const data of rows.values()) data.clear();
+      rows.clear();
+      index = snapshot;
+      write((store) => {
+        store.clear();
+        if (snapshot) writeIndex(store, snapshot);
+      });
+    },
+    settled,
+    dispose() {
+      if (!disposed) {
+        disposed = true;
+        for (const data of rows.values()) data.clear();
+        rows.clear();
+        db.close();
+      }
+      return settled();
+    }
+  };
+}
+
+// src/client/workspace.js
+var config = "dsh.curvo.settings.v1";
+var mode = "dsh.curvo.restore-tabs";
+var journal = "dsh.curvo.tabs-migration";
+var cleanup = "dsh.curvo.pending-clear";
+var anchorKey = "dsh.curvo.single-id";
+var dataKeys = [
+  "dsh.curvo.request.v2",
+  "dsh.curvo.response.v2",
+  "dsh.curvo.latest.v1",
+  "dsh.api-desk.latest.v1"
+];
+var validId = (id2) => id2 === "primary" || /^[a-f0-9-]{36}$/.test(id2);
+function autoTitle(url, fallback) {
+  try {
+    const u = new URL(url);
+    const parts = u.pathname.split("/").filter((s) => s && !/^(api|v\d+)$/i.test(s)).slice(-2);
+    return parts.map((s) => s.length > 28 || sensitive(s) || s.includes("@") ? "…" : s).join("/") || u.hostname || fallback;
+  } catch {
+    return fallback;
+  }
+}
+function createWorkspace({ local, transfer = vault, open = openTabStorage }) {
+  let tabs = [], active, anchor = "primary", db, restore = false, failed = false, disposed = false, loading = true, migrating = false, unavailable = false;
+  let snapshot = { loading: true }, undo = null, undoTimer, placeholder;
+  const listeners = /* @__PURE__ */ new Set(), shared = { wrap: true }, pendingCleanup = /* @__PURE__ */ new Set();
+  const notify = () => {
+    if (disposed) return;
+    snapshot = {
+      tabs: [...tabs],
+      active,
+      restore,
+      loading,
+      failed,
+      undo: !!undo,
+      shared,
+      available: !!db && !unavailable,
+      unavailable,
+      running: tabs.filter((x) => x.store.read().busy).length,
+      migrating,
+      locked: unavailable || migrating || tabs.some((x) => x.store.read().busy || x.store.read().loading)
+    };
+    listeners.forEach((fn) => fn());
+  };
+  function fail2() {
+    failed = true;
+    notify();
+  }
+  async function retryClosedTabs(liveIds) {
+    const jobs = [];
+    for (let i = 0; i < local.length; i++) {
+      const key = local.key(i);
+      if (key !== cleanup && !key?.startsWith(cleanup + ".")) continue;
+      const id2 = key === cleanup ? "primary" : key.slice((cleanup + ".").length);
+      if (!validId(id2) || liveIds.has(id2)) continue;
+      const ref = local.getItem(key);
+      if (ref) jobs.push({ id: id2, ref, key });
+    }
+    await Promise.all(
+      jobs.map(async ({ id: id2, ref, key }) => {
+        try {
+          await transfer("clear", ref, void 0, id2);
+          if (local.getItem(key) === ref) local.removeItem(key);
+        } catch {
+          fail2();
+        }
+      })
+    );
+  }
+  function saveIndex() {
+    if (restore)
+      db.setIndex({ active, tabs: tabs.map(({ id: id2, title, tab, view }) => ({ id: id2, title, tab, view })) });
+  }
+  function changed() {
+    saveIndex();
+    notify();
+  }
+  function storage(id2) {
+    const access = (op, key, val) => {
+      if (key === config) return local[op](key, val);
+      if (unavailable) return null;
+      if (key === "dsh.curvo.pending-clear")
+        return local[op](id2 === "primary" ? key : key + "." + id2, val);
+      if (restore) return db.forTab(id2)[op](key, val);
+      if (id2 === anchor) return local[op](key, val);
+      return null;
+    };
+    return {
+      getItem: (k) => access("getItem", k),
+      setItem: (k, v) => access("setItem", k, v),
+      removeItem: (k) => access("removeItem", k)
+    };
+  }
+  function make(meta = {}) {
+    const id2 = meta.id || crypto.randomUUID(), adapter = storage(id2);
+    const store = latest(
+      () => adapter,
+      async (op, ref, headers) => {
+        if (op === "save" && migrating) {
+          await migration;
+          if (disposed || !restore && id2 !== anchor) return;
+        }
+        return transfer(op, ref, headers, id2);
+      },
+      () => !unavailable && (restore || id2 === anchor)
+    );
+    const entry = {
+      id: id2,
+      store,
+      title: meta.title || "",
+      tab: meta.tab || "curl",
+      view: meta.view || "pretty",
+      ui: {},
+      responseRevision: 0,
+      cursor: {},
+      unread: null
+    };
+    let wasBusy = false, previousResult = store.read().result;
+    function update() {
+      const state = store.read();
+      if (wasBusy && !state.busy && state.result && state.result !== previousResult && !state.error) {
+        entry.ui = {};
+        entry.responseRevision++;
+        entry.view = "pretty";
+        saveIndex();
+      }
+      previousResult = state.result;
+      if (wasBusy && !state.busy && active !== id2)
+        entry.unread = state.error || state.result?.status >= 400 ? "error" : "ok";
+      wasBusy = state.busy;
+      const form = state.form || decode(state.text);
+      entry.method = form.method;
+      entry.url = form.url;
+      if (tabs.includes(entry)) notify();
+    }
+    store.subscribe(update);
+    update();
+    return entry;
+  }
+  const current = () => tabs.find((x) => x.id === active);
+  function select(id2) {
+    const tab = tabs.find((x) => x.id === id2);
+    if (!tab) return;
+    active = id2;
+    tab.unread = null;
+    changed();
+  }
+  function add(source) {
+    if (tabs.length >= 10) return "rtLimit";
+    let draft;
+    if (source) {
+      const { form, text } = source.store.read(), f = form || decode(text);
+      if (f.issue) return "invalid";
+      draft = {
+        ...f,
+        headers: f.headers.filter(([k]) => !sensitive(k)).map((row) => row.slice()),
+        query: f.query.map((row) => copyPair(row, row.slice()))
+      };
+    }
+    const tab = make();
+    if (!source && !restore && !unavailable && !anchor) adopt(tab);
+    tab.focus = true;
+    if (source?.title) tab.title = source.title + " (2)";
+    tabs.splice(source ? tabs.indexOf(source) + 1 : tabs.length, 0, tab);
+    if (draft && source.store.read().text) tab.store.edit(encode(draft), draft);
+    select(tab.id);
+  }
+  function forgetUndo() {
+    clearTimeout(undoTimer);
+    undo = null;
+    placeholder = null;
+  }
+  function retire(entry) {
+    entry.store.discard();
+    if (restore) db.remove(entry.id);
+    const job = entry.store.settled().then(() => {
+      if (entry.store.read().failed) fail2();
+    }).finally(() => pendingCleanup.delete(job));
+    pendingCleanup.add(job);
+  }
+  function close(ids) {
+    const removed = tabs.filter((x) => ids.includes(x.id));
+    if (!removed.length || removed.some((x) => x.store.read().loading)) return;
+    forgetUndo();
+    const pos = tabs.findIndex((x) => x.id === active);
+    undo = {
+      active,
+      owner: !restore && ids.includes(anchor) ? anchor : null,
+      entries: removed.map((x) => ({
+        id: x.id,
+        pos: tabs.indexOf(x),
+        title: x.title,
+        tab: x.tab,
+        view: x.view,
+        ui: x.ui,
+        state: x.store.read()
+      }))
+    };
+    tabs = tabs.filter((x) => !ids.includes(x.id));
+    removed.forEach(retire);
+    if (!tabs.length) {
+      placeholder = make();
+      tabs.push(placeholder);
+    }
+    if (!current()) active = tabs[Math.min(pos, tabs.length - 1)].id;
+    current().unread = null;
+    if (undo.owner) anchor = null;
+    if (placeholder && !restore && !unavailable && !anchor) adopt(placeholder);
+    undoTimer = setTimeout(() => {
+      forgetUndo();
+      notify();
+    }, 5e3);
+    changed();
+  }
+  function adopt(entry) {
+    anchor = entry.id;
+    try {
+      local.setItem(anchorKey, anchor);
+      entry.store.refreshStorage();
+    } catch {
+      fail2();
+    }
+  }
+  function reopen() {
+    if (!undo) return;
+    const blank = placeholder && tabs.includes(placeholder) && !placeholder.store.read().text && !placeholder.store.read().busy && !placeholder.store.read().result && !placeholder.title;
+    if (tabs.length + undo.entries.length - (blank ? 1 : 0) > 10) return "rtLimit";
+    if (blank) {
+      tabs = tabs.filter((x) => x !== placeholder);
+      retire(placeholder);
+    }
+    let selected, restoredOwner;
+    for (const item of undo.entries) {
+      const entry = make({ title: item.title, tab: item.tab, view: item.view });
+      entry.ui = item.ui;
+      tabs.splice(item.pos, 0, entry);
+      entry.store.restoreSnapshot(item.state);
+      if (item.id === undo.owner) restoredOwner = entry;
+      if (!selected || item.id === undo.active) selected = entry;
+    }
+    if (restoredOwner && !restore && !unavailable && !tabs.some((x) => x.id === anchor)) {
+      adopt(restoredOwner);
+    }
+    forgetUndo();
+    select(selected.id);
+  }
+  let migration = Promise.resolve();
+  function removeSingle() {
+    for (const key of dataKeys) local.removeItem(key);
+  }
+  async function removeMulti() {
+    db.clear();
+    if (!await db.settled()) throw Error("Tab storage cleanup failed");
+  }
+  function finishMigration(task) {
+    migrating = true;
+    migration = task.catch(fail2).finally(() => {
+      migrating = false;
+      notify();
+    });
+  }
+  function setRestore(next) {
+    if (!db || next === restore) return;
+    failed = false;
+    tabs.forEach((x) => x.store.flush());
+    if (next) {
+      local.setItem(journal, "enabling");
+      if (anchor) {
+        const dest = db.forTab(anchor);
+        for (const k of dataKeys) {
+          const value = local.getItem(k);
+          if (value) dest.setItem(k, value);
+        }
+      }
+      restore = true;
+      tabs.forEach((x) => x.store.refreshStorage());
+      saveIndex();
+      finishMigration(
+        db.settled().then(async (ok) => {
+          if (disposed) return;
+          try {
+            if (!ok || tabs.some((x) => x.store.read().failed)) throw Error("Migration failed");
+            local.setItem(mode, "1");
+            removeSingle();
+            local.removeItem(journal);
+          } catch {
+            if (local.getItem(mode) !== "1") {
+              restore = false;
+              tabs.forEach((x) => x.store.refreshStorage());
+              await removeMulti();
+              local.removeItem(journal);
+            }
+            fail2();
+          }
+        })
+      );
+    } else {
+      let put = function(k, value) {
+        if (value === null || value === void 0) local.removeItem(k);
+        else local.setItem(k, value);
+      };
+      const src = db.forTab(active);
+      const before = [...dataKeys, anchorKey].map((k) => [k, local.getItem(k)]);
+      const retired = tabs.filter((x) => x.id !== active).flatMap(({ id: id2 }) => {
+        const record = JSON.parse(db.forTab(id2).getItem(dataKeys[0]) || "null");
+        return record?.ref ? [[id2, record.ref]] : [];
+      });
+      local.setItem(journal, JSON.stringify({ retired }));
+      try {
+        for (const k of dataKeys) put(k, src.getItem(k));
+        local.setItem(anchorKey, active);
+        local.setItem(mode, "0");
+      } catch (error) {
+        for (const [k, v] of before) put(k, v);
+        local.removeItem(journal);
+        throw error;
+      }
+      anchor = active;
+      restore = false;
+      for (const [id2, ref] of retired)
+        local.setItem(id2 === "primary" ? cleanup : cleanup + "." + id2, ref);
+      tabs.forEach((x) => x.store.refreshStorage());
+      finishMigration(removeMulti().then(() => local.removeItem(journal)));
+    }
+    notify();
+  }
+  function configure(k, value) {
+    if (snapshot.locked) return;
+    try {
+      if (k === "restoreTabs") return setRestore(value);
+      if (k === "reset" || k === "secrets" || k === "remember" || k === "responses") forgetUndo();
+      for (const x of tabs) {
+        if (k === "reset") x.store.reset();
+        else x.store.configure(k, value);
+      }
+      if (k === "reset" && !restore) setRestore(true);
+      changed();
+    } catch {
+      migrating = false;
+      fail2();
+    }
+  }
+  async function clearLocal() {
+    if (loading || disposed || snapshot.locked || !db) return false;
+    migrating = true;
+    failed = false;
+    forgetUndo();
+    notify();
+    try {
+      const retired = tabs.slice();
+      for (const tab of retired) tab.store.discard();
+      const blank = make();
+      anchor = active = blank.id;
+      tabs = [blank];
+      db.clear(
+        restore ? { active, tabs: [{ id: active, title: "", tab: "curl", view: "pretty" }] } : null
+      );
+      notify();
+      removeSingle();
+      if (restore) local.removeItem(anchorKey);
+      else local.setItem(anchorKey, anchor);
+      await Promise.all([...pendingCleanup, ...retired.map((tab) => tab.store.settled())]);
+      if (retired.some((tab) => tab.store.read().failed)) fail2();
+      await retryClosedTabs(/* @__PURE__ */ new Set());
+      if (!await db.settled()) fail2();
+      if (!failed) local.removeItem(journal);
+      return !failed;
+    } catch {
+      fail2();
+      return false;
+    } finally {
+      migrating = false;
+      notify();
+    }
+  }
+  const ready = (async () => {
+    try {
+      db = await open({ onError: fail2 });
+    } catch {
+      failed = true;
+    }
+    if (disposed) {
+      db?.dispose();
+      return;
+    }
+    try {
+      const previous = local.getItem(anchorKey);
+      if (validId(previous)) anchor = previous;
+      const index = db?.getIndex();
+      const choice = local.getItem(mode);
+      const multi = choice === "1";
+      const phase = local.getItem(journal);
+      if (multi && (!index?.tabs.length || index.tabs.length > 10 || !index.tabs.every((x) => validId(x.id)))) {
+        unavailable = true;
+        failed = true;
+      } else if (multi) {
+        if (phase) {
+          removeSingle();
+          local.removeItem(journal);
+        }
+        restore = true;
+        active = index.active;
+        tabs = index.tabs.map(make);
+      } else if (db && (phase || index)) {
+        if (phase?.startsWith("{")) {
+          for (const [id2, ref] of JSON.parse(phase).retired) {
+            if (validId(id2) && id2 !== anchor)
+              local.setItem(id2 === "primary" ? cleanup : cleanup + "." + id2, ref);
+          }
+        }
+        await removeMulti();
+        local.removeItem(journal);
+      }
+      if (disposed) return;
+      if (db && choice == null && !previous && !phase && !index) {
+        try {
+          local.setItem(journal, "enabling");
+          const dest = db.forTab(anchor);
+          for (const k of dataKeys) {
+            const value = local.getItem(k);
+            if (value) dest.setItem(k, value);
+          }
+          db.setIndex({ active: anchor, tabs: [{ id: anchor, title: "", tab: "curl", view: "pretty" }] });
+          if (!await db.settled() || disposed) throw Error("Unable to initialize tabs");
+          local.setItem(mode, "1");
+          restore = true;
+          removeSingle();
+          local.removeItem(journal);
+        } catch {
+          failed = true;
+          if (!restore && !disposed) {
+            await removeMulti();
+            local.removeItem(journal);
+          }
+        }
+      }
+      if (disposed) return;
+      if (!unavailable) await retryClosedTabs(new Set(tabs.length ? tabs.map((x) => x.id) : [anchor]));
+    } catch {
+      failed = true;
+      unavailable = true;
+    }
+    if (disposed) return;
+    if (!tabs.length) {
+      active = anchor;
+      tabs = [make({ id: anchor })];
+    }
+    loading = false;
+    notify();
+  })();
+  return {
+    ready,
+    read: () => snapshot,
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    select,
+    add,
+    close,
+    reopen,
+    clearLocal,
+    configure,
+    rename(id2, title) {
+      const x = tabs.find((x2) => x2.id === id2);
+      if (x) {
+        x.title = title.trim().slice(0, 80);
+        changed();
+      }
+    },
+    move(id2, target) {
+      const i = tabs.findIndex((x) => x.id === id2), j = tabs.findIndex((x) => x.id === target);
+      if (i >= 0 && j >= 0 && i !== j) {
+        tabs.splice(j, 0, ...tabs.splice(i, 1));
+        changed();
+      }
+    },
+    view(entry, field, value) {
+      if (tabs.includes(entry) && entry[field] !== value) {
+        entry[field] = value;
+        changed();
+      }
+    },
+    current,
+    canPersist: (entry) => !unavailable && (restore || entry.id === anchor),
+    start(entry) {
+      if (!tabs.includes(entry) || snapshot.running >= 5) return null;
+      return entry.store.start();
+    },
+    flush() {
+      tabs.forEach((x) => x.store.flush());
+    },
+    async settled() {
+      await migration;
+      await Promise.all([...tabs.map((x) => x.store.settled()), ...pendingCleanup]);
+      await db?.settled();
+    },
+    dispose() {
+      disposed = true;
+      forgetUndo();
+      listeners.clear();
+      tabs.forEach((x) => x.store.dispose());
+      db?.dispose();
+    }
+  };
+}
+
+// src/client/samples.js
+var samples = {
+  get: "curl 'https://jsonplaceholder.typicode.com/posts/1' -H 'Accept: application/json'"
+};
+
+// src/client/tabs.css
+var tabs_default = ".apd .request-tabs {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n  height: 32px;\n  gap: 3px;\n}\n.apd .request-tabs .rt-list {\n  margin-left: auto;\n}\n.apd .rt-rail {\n  display: flex;\n  align-items: stretch;\n  min-width: 0;\n  height: 100%;\n  overflow-x: auto;\n  overflow-y: hidden;\n  scrollbar-width: none;\n  overscroll-behavior-x: contain;\n}\n.apd .rt-rail::-webkit-scrollbar {\n  display: none;\n}\n.apd .rt-item {\n  display: flex;\n  align-items: center;\n  flex: none;\n  min-width: 110px;\n  max-width: 180px;\n  position: relative;\n  padding: 0 4px 0 0;\n  user-select: none;\n  color: var(--dim);\n  border-radius: 7px;\n  transition: background-color var(--ease);\n}\n.apd .rt-item::before {\n  content: '';\n  position: absolute;\n  right: 0;\n  top: 8px;\n  bottom: 8px;\n  width: 1px;\n  background: var(--line);\n  pointer-events: none;\n}\n.apd .rt-item.current {\n  color: var(--ink);\n  background: color-mix(in srgb, var(--ink) 9%, var(--dsw-alias-bg-base));\n}\n.apd .rt-item:not(.current):hover {\n  background: color-mix(in srgb, var(--ink) 5%, var(--dsw-alias-bg-base));\n}\n.apd .rt-item.current::before,\n.apd .rt-item:has(+ .current)::before {\n  opacity: 0;\n}\n.apd .rt-item.target {\n  background: var(--tint);\n  outline: 1px dashed var(--blue);\n  outline-offset: -2px;\n}\n.apd .rt-item .rt-tab,\n.apd .rt-item .rt-tab:hover:not(:disabled) {\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  flex: 1;\n  min-width: 0;\n  height: 100%;\n  padding: 0 3px 0 10px;\n  color: inherit;\n  background: transparent;\n  font: 400 12px/1.5 system-ui;\n}\n.apd .rt-name {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  flex: 1;\n  text-align: left;\n}\n.apd .request-tabs [data-verb] {\n  font-size: 11px;\n  font-weight: 600;\n  flex: none;\n}\n.apd .rt-item input {\n  width: 144px;\n  margin-left: 5px;\n  border-radius: 5px;\n  outline: 1px solid var(--blue);\n  outline-offset: -1px;\n  padding: 3px 6px;\n  font-size: 12px;\n}\n.apd .request-tabs .rt-tool,\n.apd .request-tabs .rt-close {\n  display: grid;\n  place-items: center;\n  padding: 0;\n  width: 28px;\n  height: 28px;\n  color: var(--dim);\n}\n.apd .request-tabs .rt-close {\n  width: 20px;\n  height: 20px;\n  opacity: 0;\n}\n.apd .rt-item:is(:hover, :focus-within, .current) .rt-close {\n  opacity: 1;\n}\n@media (hover: none) {\n  .apd .request-tabs .rt-close {\n    opacity: 1;\n  }\n}\n.apd .rt-status {\n  display: inline-flex;\n  align-items: center;\n  flex: none;\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: var(--dsw-alias-state-success-primary);\n}\n.apd .rt-status.rtError {\n  background: var(--dsw-alias-state-error-primary);\n}\n.apd .rt-menu {\n  position: fixed;\n  inset: auto;\n  margin: 0;\n  padding: 5px;\n  width: min(235px, calc(100vw - 16px));\n  max-height: calc(100vh - 16px);\n  overflow: auto;\n  overscroll-behavior: contain;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 11px;\n  background: var(--dsw-alias-bg-overlay);\n  box-shadow: 0 6px 24px color-mix(in srgb, var(--ink) 14%, transparent);\n  color: var(--ink);\n  font: inherit;\n}\n.apd .rt-menu button {\n  display: flex;\n  align-items: center;\n  gap: 9px;\n  width: 100%;\n  padding: 7px 10px;\n  font-size: 13px;\n  min-height: 34px;\n}\n.apd .rt-menu button[aria-current='true'] {\n  background: var(--tint);\n}\n.apd .rt-menu button.rt-separate {\n  border-top: 1px solid var(--line);\n  margin-top: 4px;\n}\n.apd .rt-menu button:focus-visible {\n  outline-offset: -1px;\n  outline-width: 1px;\n}\n";
+
 // src/client/Panel.js
-function Panel({ useTheme, t, store, ctx }) {
-  const scheme = useTheme((snapshot) => snapshot.active.colorScheme);
-  (0, import_react9.useSyncExternalStore)(
+var css = main_default + "\n" + tabs_default;
+function Panel(props) {
+  const { workspace, t } = props;
+  const snapshot = (0, import_react10.useSyncExternalStore)(workspace.subscribe, workspace.read);
+  if (snapshot.loading) return (0, import_react10.createElement)("div", { role: "status" }, t("loading"));
+  return (0, import_react10.createElement)(Workbench, { ...props, snapshot, entry: workspace.current() });
+}
+function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
+  const { store } = entry;
+  const scheme = useTheme((snapshot2) => snapshot2.active.colorScheme);
+  (0, import_react10.useSyncExternalStore)(
     (fn) => ctx.locale.subscribe(fn),
     () => ctx.locale.getSnapshot()
   );
-  const { text, form, result, error, busy, failed, prefs, loading, memory, excluded, saving } = (0, import_react9.useSyncExternalStore)(store.subscribe, store.read);
+  const { text, form, result, previousResponse, error, busy, failed, prefs, loading, excluded } = (0, import_react10.useSyncExternalStore)(store.subscribe, store.read);
+  const warning = snapshot.unavailable ? "tabMemoryOnly" : snapshot.failed ? "tabStorageFail" : failed ? "failed" : excluded && workspace.canPersist(entry) ? "redacted" : null;
   const limits = t("limits").replace("%s", String(prefs.timeout));
-  (0, import_react9.useEffect)(() => () => store.flush(), []);
-  const [settings, setSettings] = (0, import_react9.useState)(false), [reveal, setReveal] = (0, import_react9.useState)(false);
-  const [full, maximize] = (0, import_react9.useState)(false);
-  const f = (0, import_react9.useMemo)(() => form || decode(text), [form, text]);
+  (0, import_react10.useEffect)(() => () => store.flush(), [store]);
+  const [settings, setSettings] = (0, import_react10.useState)(false), [revealedId, setRevealedId] = (0, import_react10.useState)(null);
+  const reveal = revealedId === entry.id;
+  const setReveal = (show) => setRevealedId(show ? entry.id : null);
+  const [full, maximize] = (0, import_react10.useState)(false);
+  const f = (0, import_react10.useMemo)(() => form || decode(text), [form, text]);
   const masked = prefs.mask && !reveal, privateCurl = !!text && (f.headers.some(([k]) => sensitive(k)) || !!f.issue && /(cookie|authorization|token|api[-_]?key|secret|password|(?:^|\s)-b)/i.test(text));
-  const [tab, setTab] = (0, import_react9.useState)("curl"), [view, setView] = (0, import_react9.useState)("pretty"), [wrap, setWrap] = (0, import_react9.useState)(true), [note, setNote] = (0, import_react9.useState)("");
-  const pretty = (0, import_react9.useMemo)(() => result && !result.truncated ? format(result.raw) : null, [result]);
-  const bodyPretty = (0, import_react9.useMemo)(() => format(f.body), [f.body]);
+  const { tab, view } = entry;
+  const setTab = (value) => workspace.view(entry, "tab", value);
+  const setView = (value) => workspace.view(entry, "view", value);
+  const [wrap, setWrap] = (0, import_react10.useState)(snapshot.shared.wrap), [note, setNote] = (0, import_react10.useState)("");
+  (0, import_react10.useEffect)(() => {
+    snapshot.shared.wrap = wrap;
+  }, [wrap]);
+  const [confirmIds, askClose] = (0, import_react10.useState)(null);
+  const addressRef = (0, import_react10.useRef)(null);
+  (0, import_react10.useEffect)(() => {
+    if (entry.focus && addressRef.current) {
+      addressRef.current.focus();
+      entry.focus = false;
+    }
+  }, [entry, settings, loading]);
+  const pretty = (0, import_react10.useMemo)(() => result && !result.truncated ? format(result.raw) : null, [result]);
+  const bodyPretty = (0, import_react10.useMemo)(() => format(f.body), [f.body]);
   const active = view === "pretty" && !pretty ? "raw" : view, content = active === "pretty" ? pretty : result?.[active];
-  const spec = (0, import_react9.useMemo)(() => exportSpec(result, active), [result, active]);
-  const [toast, setToast] = (0, import_react9.useState)(null);
-  const timer = (0, import_react9.useRef)(), sequence = (0, import_react9.useRef)(0);
-  (0, import_react9.useEffect)(
+  const spec = (0, import_react10.useMemo)(() => exportSpec(result, active), [result, active]);
+  const [toast, setToast] = (0, import_react10.useState)(null);
+  const timer = (0, import_react10.useRef)(), sequence = (0, import_react10.useRef)(0);
+  (0, import_react10.useEffect)(
     () => () => {
       sequence.current++;
       clearTimeout(timer.current);
@@ -1545,10 +3077,10 @@ function Panel({ useTheme, t, store, ctx }) {
     setToast({ key, detail, failed: failed2 });
     timer.current = setTimeout(() => setToast(null), detail || failed2 ? 3500 : 2200);
   }
-  const feedback = toast && (0, import_react9.createElement)(
+  const feedback = toast && (0, import_react10.createElement)(
     "div",
     { className: "curvo-toast", role: toast.failed ? "alert" : "status", "aria-atomic": true },
-    (0, import_react9.createElement)(
+    (0, import_react10.createElement)(
       "svg",
       {
         className: toast.failed ? "bad" : "good",
@@ -1562,11 +3094,11 @@ function Panel({ useTheme, t, store, ctx }) {
         strokeLinejoin: "round",
         "aria-hidden": true
       },
-      (0, import_react9.createElement)("path", { d: toast.failed ? "M12 5v9m0 5v.1" : glyphs.started })
+      (0, import_react10.createElement)("path", { d: toast.failed ? "M12 5v9m0 5v.1" : glyphs.started })
     ),
-    (0, import_react9.createElement)("div", null, t(toast.key), toast.detail && (0, import_react9.createElement)("small", null, toast.detail))
+    (0, import_react10.createElement)("div", null, t(toast.key), toast.detail && (0, import_react10.createElement)("small", null, toast.detail))
   );
-  const space = (0, import_react9.createElement)("span", { className: "space" });
+  const space = (0, import_react10.createElement)("span", { className: "space" });
   const button = action.bind(null, t);
   const warn = (key) => setNote(key);
   function edit(s, next) {
@@ -1574,7 +3106,10 @@ function Panel({ useTheme, t, store, ctx }) {
     warn("");
   }
   function clearAll() {
+    entry.ui = {};
+    entry.cursor = {};
     store.clear();
+    workspace.rename(entry.id, "");
     maximize(false);
     setTab("curl");
     setReveal(false);
@@ -1592,7 +3127,7 @@ function Panel({ useTheme, t, store, ctx }) {
     if (!s || !text) setReveal(false);
   }
   async function run() {
-    if (busy) return;
+    if (busy || confirmIds || snapshot.migrating) return;
     if (f.issue) {
       setTab("curl");
       return warn(f.issue);
@@ -1606,10 +3141,9 @@ function Panel({ useTheme, t, store, ctx }) {
       setTab("requestBody");
       return warn("method");
     }
-    const ac = store.start();
-    if (!ac) return;
+    const ac = workspace.start(entry);
+    if (!ac) return notify("concurrentLimit", "", true);
     warn("");
-    setView("pretty");
     try {
       const r = await fetch("/curvo/send", {
         method: "POST",
@@ -1618,6 +3152,7 @@ function Panel({ useTheme, t, store, ctx }) {
         signal: ac.signal
       });
       const data = await r.json();
+      if (ac.signal.aborted) return store.finish(ac, null, t("stopped"));
       if (!r.ok || data.error)
         store.finish(
           ac,
@@ -1649,14 +3184,71 @@ function Panel({ useTheme, t, store, ctx }) {
       notify("downloadError", "", true);
     }
   }
-  if (loading) return (0, import_react9.createElement)("div", { role: "status" }, t("loading"));
+  const titles = /* @__PURE__ */ new Set();
+  const tabs = snapshot.tabs.map((x) => {
+    const base = x.title || autoTitle(x.url, t("rtNew"));
+    let title = base, n = 2;
+    while (titles.has(title)) title = `${base} (${n++})`;
+    titles.add(title);
+    return { id: x.id, title, method: x.method, busy: x.store.read().busy, unread: x.unread };
+  });
+  function tabsAction(action2, id2, value) {
+    if (snapshot.migrating) return;
+    const target = snapshot.tabs.find((x) => x.id === id2);
+    if (!target) return;
+    setReveal(false);
+    warn("");
+    setToast(null);
+    askClose(null);
+    if (action2 === "select") return workspace.select(id2);
+    if (action2 === "move") return workspace.move(id2, value);
+    if (action2 === "rename") return workspace.rename(id2, value);
+    if (action2 === "copy") return copy(target.store.read().text, "copiedCurl");
+    if (action2 === "new" || action2 === "duplicate") {
+      maximize(false);
+      const duplicate = action2 === "duplicate";
+      const error2 = workspace.add(duplicate ? target : null);
+      if (error2) return notify(error2, "", true);
+      const omitted = duplicate && (target.store.read().form || decode(target.store.read().text)).headers.some(
+        ([k]) => sensitive(k)
+      );
+      if (!snapshot.shared.tempHintShown && !snapshot.unavailable && !workspace.canPersist(workspace.current())) {
+        snapshot.shared.tempHintShown = true;
+        notify(omitted ? "copyOmitted" : "temporaryTab", t("temporaryHint"));
+      } else if (omitted) notify("copyOmitted");
+      return;
+    }
+    if (!["close", "others", "right"].includes(action2)) return;
+    const items = action2 === "close" ? [target] : action2 === "others" ? snapshot.tabs.filter((x) => x !== target) : snapshot.tabs.slice(snapshot.tabs.indexOf(target) + 1);
+    const ids = items.map((x) => x.id);
+    if (action2 !== "close" || items.some((x) => x.store.read().busy))
+      askClose({ ids, reason: action2 === "close" ? "closePending" : "closeMany" });
+    else workspace.close(ids);
+  }
+  if (loading) return (0, import_react10.createElement)("div", { role: "status" }, t("loading"));
   if (settings)
-    return (0, import_react9.createElement)(Settings, {
+    return (0, import_react10.createElement)(Settings, {
       t,
-      store,
-      prefs,
-      failed,
-      busy,
+      store: {
+        configure: workspace.configure,
+        clearLocal: () => {
+          askClose(null);
+          maximize(false);
+          setToast(null);
+          sequence.current++;
+          return workspace.clearLocal();
+        },
+        reset: () => workspace.configure("reset"),
+        settled: workspace.settled,
+        read: () => ({
+          prefs: store.read().prefs,
+          failed: workspace.read().failed || workspace.read().tabs.some((x) => x.store.read().failed)
+        })
+      },
+      prefs: { ...prefs, restoreTabs: snapshot.restore },
+      available: snapshot.available,
+      failed: failed || snapshot.failed,
+      busy: snapshot.locked,
       note,
       scheme,
       button,
@@ -1665,17 +3257,19 @@ function Panel({ useTheme, t, store, ctx }) {
       setSettings,
       setReveal
     });
-  const sample = `curl 'https://jsonplaceholder.typicode.com/posts/1' -H 'Accept: application/json'`;
-  const address = (0, import_react9.createElement)(
+  const sample = samples.get;
+  const address = (0, import_react10.createElement)(
     "div",
     { className: "address" },
-    (0, import_react9.createElement)(Picker, {
+    (0, import_react10.createElement)(Picker, {
       t,
       value: f.method,
       disabled: busy || !!f.issue,
       onChange: (method) => change({ method })
     }),
-    (0, import_react9.createElement)("input", {
+    (0, import_react10.createElement)("input", {
+      ref: addressRef,
+      key: entry.id,
       value: f.url,
       readOnly: busy || !!f.issue,
       placeholder: t("shown"),
@@ -1704,35 +3298,37 @@ function Panel({ useTheme, t, store, ctx }) {
       }
     })
   );
-  return (0, import_react9.createElement)(
+  return (0, import_react10.createElement)(
     "div",
     { className: "apd", "data-scheme": scheme },
-    (0, import_react9.createElement)("style", null, main_default),
-    (0, import_react9.createElement)(
+    (0, import_react10.createElement)("style", null, css),
+    (0, import_react10.createElement)(
       "article",
       {
         onKeyDown: (e) => {
+          if (confirmIds) {
+            if (e.key === "Escape") askClose(null);
+            return;
+          }
           if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !e.nativeEvent.isComposing) {
             e.preventDefault();
             if (!e.repeat) run();
           }
         }
       },
-      (0, import_react9.createElement)(
+      (0, import_react10.createElement)(
         "header",
         null,
-        (0, import_react9.createElement)(Icon, {}),
-        (0, import_react9.createElement)("h1", null, t("title")),
-        (0, import_react9.createElement)("small", { className: "slogan", lang: "en", title: t("tagline") }, t("slogan")),
+        (0, import_react10.createElement)(Icon, {}),
+        (0, import_react10.createElement)("h1", null, t("title")),
+        (0, import_react10.createElement)("small", { className: "slogan", lang: "en", title: t("tagline") }, t("slogan")),
         space,
-        (0, import_react9.createElement)(
+        warning && (0, import_react10.createElement)(
           "small",
-          { role: "status", className: failed ? "bad" : "" },
-          t(
-            failed ? "failed" : busy ? "busy" : saving ? "saving" : memory && (text || result) ? "memory" : excluded ? "redacted" : result ? "saved" : text ? "draft" : "idle"
-          )
+          { role: "status", className: warning === "redacted" ? "warn" : "bad", title: t(warning) },
+          t(warning)
         ),
-        !text && button("sample", () => importCurl(sample)),
+        !text && button("sample", () => importCurl(sample), { className: "sample-button" }),
         button("clear", clearAll, { disabled: busy }),
         button("settings", () => {
           warn("");
@@ -1740,20 +3336,23 @@ function Panel({ useTheme, t, store, ctx }) {
           setSettings(true);
         })
       ),
-      (0, import_react9.createElement)(
+      (0, import_react10.createElement)(RequestTabs, { t, tabs, active: entry.id, onAction: tabsAction }),
+      (0, import_react10.createElement)(
         "div",
         { className: "bar" },
         address,
         button(busy ? "cancel" : "send", busy ? store.cancel : run, {
           className: "primary",
-          disabled: !busy && !text.trim(),
+          disabled: !busy && (!text.trim() || !!confirmIds || snapshot.migrating),
           title: limits
         })
       ),
-      (0, import_react9.createElement)(
+      (0, import_react10.createElement)(
         Split,
-        { t, full },
-        (0, import_react9.createElement)(RequestPanel, {
+        { t, full, shared: snapshot.shared },
+        (0, import_react10.createElement)(RequestPanel, {
+          key: entry.id,
+          cursor: entry.cursor,
           t,
           f,
           tab,
@@ -1775,7 +3374,10 @@ function Panel({ useTheme, t, store, ctx }) {
           space,
           copy
         }),
-        (0, import_react9.createElement)(ResponsePanel, {
+        (0, import_react10.createElement)(ResponsePanel, {
+          key: `response-${entry.id}-${entry.responseRevision}`,
+          ui: entry.ui,
+          previousResponse,
           t,
           result,
           error,
@@ -1798,13 +3400,31 @@ function Panel({ useTheme, t, store, ctx }) {
           feedback
         })
       ),
-      (0, import_react9.createElement)(
+      (0, import_react10.createElement)(
         "footer",
         null,
-        note && (0, import_react9.createElement)("b", { role: "status", className: "bad" }, t(note)),
-        t(!prefs.remember && !prefs.responses ? "memory" : "policy"),
+        note && (0, import_react10.createElement)("b", { role: "status", className: "bad" }, t(note)),
+        confirmIds ? (0, import_react10.createElement)(
+          "span",
+          { className: "tab-notice", role: "alert" },
+          t(confirmIds.reason),
+          button("rtClose", () => {
+            workspace.close(confirmIds.ids);
+            askClose(null);
+          }),
+          button("cancel", () => askClose(null))
+        ) : snapshot.undo ? (0, import_react10.createElement)(
+          "span",
+          { className: "tab-notice", role: "status" },
+          t("closedTabs"),
+          button("undoClose", () => {
+            setReveal(false);
+            const error2 = workspace.reopen();
+            if (error2) notify(error2, "", true);
+          })
+        ) : null,
         space,
-        (0, import_react9.createElement)("span", null, limits)
+        (0, import_react10.createElement)("span", null, limits)
       )
     )
   );
@@ -1812,6 +3432,10 @@ function Panel({ useTheme, t, store, ctx }) {
 
 // src/client/messages.js
 var messages = {
+  previousResponse: ["上一次响应", "Previous response"],
+  requestOnly: ["仅保存请求", "Request saved only"],
+  responseOnly: ["仅保存响应", "Response saved only"],
+  keptResponse: ["当前显示上一次响应。", "Showing the previous response."],
   findJson: ["搜索 JSON", "Find in JSON"],
   findPrev: ["上一个匹配", "Previous match"],
   findNext: ["下一个匹配", "Next match"],
@@ -1935,41 +3559,83 @@ var messages = {
     "Stopped waiting. The server may have received the request."
   ],
   limits: ["%s 秒超时 · ⌘ / Ctrl + Enter", "%s s timeout · ⌘ / Ctrl + Enter"],
-  policy: ["本机只保留最新一条 · 在设置中管理隐私", "Latest entry only · Manage privacy in settings"],
+  policy: ["仅保留一个标签页 · 在设置中管理", "One tab saved · Manage in Settings"],
+  tabPolicy: ["每个标签页只保留最新一条", "Latest entry per tab"],
+  tabMemoryOnly: [
+    "无法恢复标签页，本次仅使用内存。请备份后重试。",
+    "Could not restore tabs. Memory only; back up before retrying."
+  ],
+  restoreTabs: ["恢复上次打开的标签页", "Restore open tabs"],
+  temporaryTab: ["已新建临时标签页", "Temporary tab opened"],
+  temporaryHint: [
+    "此页刷新后不会恢复。可在设置中开启标签页恢复。",
+    "This tab won’t reopen on refresh. Enable tab restore in Settings."
+  ],
+  restoreTabsHint: [
+    "开启后恢复所有标签页、名称和顺序，内容按隐私设置保存。关闭时最多保存一个标签页，其他临时页刷新后不会恢复。",
+    "Restore all tabs, names and order. Privacy settings control their contents. When off, at most one tab is saved; temporary tabs won’t reopen on refresh."
+  ],
+  closePending: [
+    "关闭后会停止等待，请求可能已经送达。确认关闭？",
+    "Stop waiting and close? The server may already have received the request."
+  ],
+  closeMany: [
+    "关闭这些标签页及其本地记录？进行中的请求将停止等待。",
+    "Close these tabs and clear their saved data? Pending requests will be cancelled."
+  ],
+  closedTabs: ["已关闭标签页", "Tabs closed"],
+  undoClose: ["撤销", "Undo"],
+  concurrentLimit: ["最多同时发送 5 个请求。", "Up to 5 requests can run at once."],
+  tabStorageFail: [
+    "标签页存储不可用或空间不足，请先备份重要数据。",
+    "Tab storage unavailable or full. Back up important data."
+  ],
+  copyOmitted: ["副本不含敏感请求头", "Sensitive headers omitted from duplicate"],
   settings: ["设置", "Settings"],
   info: ["查看说明", "Show details"],
   back: ["返回 Curvo", "Back to Curvo"],
-  privacy: ["数据与隐私", "Data and privacy"],
-  remember: ["记住最近一次请求", "Remember latest request"],
+  localStorage: ["本地存储", "Local Storage"],
+  privacy: ["隐私保护", "Privacy"],
+  clearLocal: ["清除本地数据", "Clear local data"],
+  clearAction: ["清除", "Clear"],
+  dismissAction: ["取消", "Cancel"],
+  applying: ["正在处理…", "Working…"],
+  clearDone: ["已清除本地数据，设置已保留。", "Local data cleared. Settings kept."],
+  clearFailed: ["未能全部清除，请重试。", "Some data could not be cleared. Please retry."],
+  clearLocalHint: [
+    "将清除 Curvo 所有标签页的请求、响应、未保存的编辑、撤销记录及已保存的敏感请求头。保留设置，不影响导出的文件。此操作无法撤销。",
+    "Clear all Curvo tabs, requests, responses, unsaved edits, undo history and saved sensitive headers. Settings and exported files are kept. This cannot be undone."
+  ],
+  remember: ["保存请求内容", "Save requests"],
   rememberHint: [
     "保存 URL、参数、请求头和请求体。未解析的 cURL 不保存。",
     "Save URL, parameters, headers and body. Unparsed cURL stays in memory."
   ],
-  responses: ["记住最近一次响应", "Remember latest response"],
+  responses: ["保存响应内容", "Save responses"],
   responsesHint: [
     "保存响应正文、状态和过滤后的响应头。",
     "Save the response body, status and filtered headers."
   ],
-  secrets: ["保存敏感请求头", "Remember sensitive headers"],
+  secrets: ["保存敏感请求头", "Save sensitive headers"],
   secretsHint: [
     "将 Cookie、Authorization 等交给本机 Harness 凭证服务。关闭会移除已保存的值。",
     "Store Cookie, Authorization and similar headers in Harness credentials. Turn off to remove stored values."
   ],
-  mask: ["隐藏表格中的敏感请求头", "Mask sensitive header values"],
+  mask: ["遮挡敏感请求头", "Mask sensitive headers"],
   maskHint: [
-    "只遮挡 Headers 表格里的敏感值，不影响 cURL 原文。",
-    "Only mask values in the Headers table, not the cURL editor."
+    "只遮挡请求头表格中的敏感值，不影响 cURL 原文和实际发送。",
+    "Mask sensitive values in the headers table without changing cURL or the request sent."
   ],
   maskCurl: ["隐藏含凭证的 cURL", "Hide cURL with sensitive headers"],
   maskCurlHint: [
     "默认直接显示原文。开启后需点击显示，复制仍包含真实值。",
     "Show original text by default. Enable to require Reveal. Copies still include the original values."
   ],
-  reset: ["Reset", "Reset"],
+  reset: ["恢复默认设置", "Restore defaults"],
   resetDone: ["已恢复默认设置。", "Defaults restored."],
   resetHint: [
-    "恢复默认设置将记住当前请求和响应，移除已保存的敏感请求头，并取消界面遮挡。",
-    "Restore defaults to remember the request and response, remove saved sensitive headers and turn off masking."
+    "超时恢复为 30 秒，开启标签页恢复并保存各页的请求和响应。关闭界面遮挡，移除已保存的敏感请求头。",
+    "Reset timeout to 30 seconds, restore open tabs and save their requests and responses. Turn off masking and remove saved sensitive headers."
   ],
   memory: ["仅当前窗口", "In memory only"],
   reveal: ["显示原文", "Reveal"],
@@ -1987,288 +3653,24 @@ var messages = {
   nativeRequest: ["可视化请求", "Request builder"]
 };
 
-// src/client/store.js
-async function vault(action2, ref, headers) {
-  const r = await fetch("/curvo/send", {
-    method: "POST",
-    headers: { "X-Curvo": "send", "X-Curvo-Operation": "vault" },
-    body: JSON.stringify({ action: action2, ref, headers }),
-    signal: AbortSignal.timeout(8e3)
-  });
-  if (!r.ok) throw Error("storage");
-  return r.json();
-}
-function latest(storage, transfer = vault) {
-  const key = "dsh.curvo.request.v2", responseKey = "dsh.curvo.response.v2", previous = "dsh.curvo.latest.v1", legacy = "dsh.api-desk.latest.v1", config = "dsh.curvo.settings.v1", listeners = /* @__PURE__ */ new Set();
-  let scheduled = null, delay, storedResult = null;
-  const defaults = {
-    timeout: DEFAULT_TIMEOUT,
-    remember: true,
-    responses: true,
-    secrets: false,
-    mask: false,
-    maskCurl: false
-  };
-  let prefs = { ...defaults }, ref = null, queue = Promise.resolve(), pending = null, alive = true;
-  let state = { text: "", result: null, error: "", busy: false, failed: false, prefs };
-  function emit() {
-    if (alive) listeners.forEach((fn) => fn());
-  }
-  const cleanup = "dsh.curvo.pending-clear";
-  function sync(action2, token, headers) {
-    if (action2 === "clear") storage().setItem(cleanup, token);
-    queue = queue.then(async () => {
-      await transfer(action2, token, headers);
-      if (action2 === "clear" && storage().getItem(cleanup) === token) storage().removeItem(cleanup);
-    }).catch(() => {
-      state = { ...state, failed: true };
-      emit();
-    });
-  }
-  function persistResponse() {
-    const db = storage(), result = prefs.responses ? state.result : null;
-    if (!result) {
-      db.removeItem(responseKey);
-      storedResult = null;
-      return;
-    }
-    if (result === storedResult) return;
-    const output = {
-      status: result.status,
-      reason: result.reason,
-      ms: result.ms,
-      bytes: result.bytes,
-      truncated: result.truncated,
-      raw: result.raw,
-      headers: result.headers.split("\n").filter((line) => !sensitive(line.split(":", 1)[0])).join("\n")
-    };
-    if (prefs.remember && result.request?.url) output.exportStem = exportStem(result.request.url);
-    else if (prefs.remember && result.exportStem) output.exportStem = result.exportStem;
-    db.setItem(responseKey, JSON.stringify(output));
-    storedResult = result;
-  }
-  function persistRequest(draft, clear = false) {
-    const db = storage();
-    const { text, form } = draft;
-    const parsed = decode(text), f = form || parsed;
-    const keep = prefs.remember && !clear;
-    if (keep && (!text.trim() || parsed.issue)) {
-      if (!prefs.secrets && ref) {
-        sync("clear", ref);
-        ref = null;
-        const saved = JSON.parse(db.getItem(key) || "null");
-        if (saved) db.setItem(key, JSON.stringify({ ...saved, ref: null, excluded: true }));
-      }
-      return;
-    }
-    const hidden = keep ? f.headers.filter((row) => enabled(row) && sensitive(row[0])) : [];
-    const clean = keep && hidden.length ? encode({ ...f, headers: f.headers.filter(([k]) => !sensitive(k)) }) : keep ? text : "";
-    const nextRef = hidden.length && prefs.secrets ? ref || crypto.randomUUID() : null;
-    const record = { text: clean, ref: nextRef, excluded: !!hidden.length && !nextRef };
-    if (keep) {
-      record.offQuery = inactiveRows(f.query);
-      record.offHeaders = inactiveRows(f.headers.filter(([k]) => !sensitive(k)));
-    }
-    state.excluded = record.excluded;
-    if (ref && !nextRef) sync("clear", ref);
-    else if (db.getItem(cleanup)) sync("clear", db.getItem(cleanup));
-    if (clean) db.setItem(key, JSON.stringify(record));
-    else db.removeItem(key);
-    ref = nextRef;
-    if (ref) sync("save", ref, hidden);
-  }
-  function cancelWrite() {
-    clearTimeout(delay);
-    scheduled = null;
-  }
-  function flush() {
-    if (!scheduled) return;
-    const draft = scheduled;
-    cancelWrite();
-    state = { ...state, saving: false };
-    try {
-      persistRequest(draft);
-    } catch {
-      state.failed = true;
-    }
-    emit();
-  }
-  function persist(clear = false) {
-    cancelWrite();
-    state.saving = false;
-    state.memory = !prefs.remember || !state.text.trim() || !!decode(state.text).issue;
-    persistRequest(state, clear);
-    persistResponse();
-    storage().removeItem(previous);
-    storage().removeItem(legacy);
-  }
-  try {
-    const retry = storage().getItem(cleanup);
-    if (retry) sync("clear", retry);
-    const stored = JSON.parse(storage().getItem(config) || "{}");
-    for (const k of Object.keys(defaults)) if (typeof stored?.[k] === "boolean") prefs[k] = stored[k];
-    prefs.timeout = timeoutSeconds(stored?.timeout);
-    if (stored?.temp === true)
-      Object.assign(prefs, { remember: false, responses: false, secrets: false });
-    const old = storage().getItem(previous) || storage().getItem(legacy);
-    const item = JSON.parse(storage().getItem(key) || old || "null");
-    const output = JSON.parse(storage().getItem(responseKey) || "null") || item?.result;
-    if (prefs.responses && typeof output?.raw === "string" && typeof output.headers === "string") {
-      state.result = output;
-      if (!old) storedResult = output;
-    }
-    if (item && typeof item.text === "string") {
-      if (prefs.remember) state.text = item.text;
-      ref = item.ref || null;
-      state.excluded = item.excluded;
-      if (state.text && (item.offHeaders?.length || item.offQuery?.length)) {
-        const draft = decode(state.text);
-        if (!draft.issue) {
-          restoreRows(draft.query, item.offQuery);
-          if (item.offHeaders?.some(([, k]) => isType([k])))
-            draft.headers = draft.headers.filter(enabled);
-          restoreRows(draft.headers, item.offHeaders);
-          state.form = draft;
-        }
-      }
-      if (ref && prefs.secrets && state.text) {
-        if (old) {
-          const { result: ignored, ...request } = item;
-          storage().setItem(key, JSON.stringify(request));
-          persistResponse();
-          storage().removeItem(previous);
-          storage().removeItem(legacy);
-        }
-        state.loading = true;
-        queue = queue.then(() => transfer("load", ref)).then(({ headers }) => {
-          if (!alive) return;
-          const f = state.form || decode(state.text);
-          if (f.issue) throw Error("invalid");
-          f.headers.push(...headers);
-          state = { ...state, form: f, text: encode(f) };
-        }).catch(() => {
-          state = { ...state, failed: true };
-        }).finally(() => {
-          state = { ...state, loading: false };
-          emit();
-        });
-      } else if (old || ref || stored?.temp) persist();
-    }
-    if (stored?.temp !== void 0) storage().setItem(config, JSON.stringify(prefs));
-  } catch {
-    state.failed = true;
-  }
-  function save(text, result = null, error = "", busy = false, form = state.form, clear = false) {
-    state = { text, result, error, busy, failed: false, form, prefs };
-    try {
-      persist(clear);
-    } catch {
-      state.failed = true;
-    }
-    emit();
-  }
-  function edit(text, form) {
-    if (pending) return;
-    const valid = prefs.remember && !!text.trim() && !decode(text).issue;
-    state = { ...state, text, form: form || null, memory: !valid, saving: valid };
-    if (valid) {
-      cancelWrite();
-      scheduled = { text, form };
-      delay = setTimeout(flush, 350);
-    } else if (scheduled) flush();
-    emit();
-  }
-  function updateDraft(next) {
-    edit(encode(next), next);
-  }
-  return {
-    subscribe(fn) {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
-    read: () => state,
-    flush,
-    settled: () => {
-      flush();
-      return queue;
-    },
-    reset() {
-      if (state.loading || pending) return;
-      prefs = { ...defaults };
-      state = { ...state, prefs, failed: false };
-      try {
-        persist();
-        storage().removeItem(config);
-      } catch {
-        state.failed = true;
-      }
-      emit();
-    },
-    configure(k, value) {
-      if (state.loading || pending || !Object.hasOwn(defaults, k)) return;
-      if (k === "timeout" && !validTimeout(value)) return;
-      prefs = { ...prefs, [k]: value };
-      if (!prefs.remember) {
-        prefs.secrets = false;
-        storedResult = null;
-      }
-      state = { ...state, prefs, failed: false };
-      try {
-        if (k !== "timeout") persist();
-        storage().setItem(config, JSON.stringify(prefs));
-      } catch {
-        state.failed = true;
-      }
-      emit();
-    },
-    edit,
-    clear() {
-      if (!pending) save("", null, "", false, null, true);
-    },
-    toggleRows(form, name, on, index) {
-      const rows = form[name].map((row, i) => {
-        if (index !== void 0 && i !== index) return row;
-        if (name === "headers" && isManaged(row[0])) return row;
-        if (!on) return copyPair(row, [row[0], row[1], false]);
-        if (name === "headers" && isType(row) && !row[1].trim()) return [row[0], types.formData];
-        return copyPair(row, row.slice(0, 2));
-      });
-      updateDraft(
-        name === "query" ? { ...form, query: rows, url: withParams(form.url, rows) } : { ...form, headers: rows }
-      );
-    },
-    setType(form, type) {
-      updateDraft({ ...form, headers: typedHeaders(form.headers, type) });
-    },
-    formatBody(form) {
-      if (pending) return;
-      const body = format(form.body);
-      if (!body || body === form.body) return;
-      updateDraft({ ...form, body });
-    },
-    start() {
-      if (pending || !state.text.trim()) return;
-      pending = new AbortController();
-      save(state.text, null, "", true);
-      return pending;
-    },
-    finish(ac, result, error) {
-      if (ac !== pending) return;
-      pending = null;
-      save(state.text, result, error);
-    },
-    cancel() {
-      pending?.abort();
-    },
-    dispose() {
-      alive = false;
-      flush();
-      pending?.abort();
-      pending = null;
-      listeners.clear();
-    }
-  };
-}
+// src/client/tabMessages.js
+var tabMessages = {
+  rtTabs: ["请求标签页", "Request tabs"],
+  rtNew: ["新建请求", "New request"],
+  rtLimit: ["最多打开 10 个标签页，请先关闭一个。", "Close a tab first. The limit is 10."],
+  rtList: ["所有标签页", "All tabs"],
+  rtActions: ["标签页操作", "Tab actions"],
+  rtDuplicate: ["复制请求", "Duplicate request"],
+  rtRename: ["重命名", "Rename"],
+  rtAutomatic: ["留空恢复自动命名", "Leave blank for automatic naming"],
+  rtClose: ["关闭标签页", "Close tab"],
+  rtOthers: ["关闭其他标签页", "Close other tabs"],
+  rtRight: ["关闭右侧标签页", "Close tabs to the right"],
+  rtCopy: ["复制 cURL", "Copy cURL"],
+  rtBusy: ["请求中", "Sending"],
+  rtSuccess: ["收到响应", "Response received"],
+  rtError: ["请求异常", "Request failed"]
+};
 
 // src/client/index.js
 var id = "curvo";
@@ -2280,15 +3682,15 @@ var index_default = {
         () => ctx.locale.register(
           id,
           lang,
-          Object.fromEntries(Object.entries(messages).map(([k, v]) => [k, v[i]]))
+          Object.fromEntries(Object.entries({ ...messages, ...tabMessages }).map(([k, v]) => [k, v[i]]))
         )
       );
-    const t = ctx.locale.bind(id), store = latest(() => window.localStorage);
+    const t = ctx.locale.bind(id), workspace = createWorkspace({ local: window.localStorage });
     ctx.effect(() => {
-      window.addEventListener("pagehide", store.flush);
+      window.addEventListener("pagehide", workspace.flush);
       return () => {
-        window.removeEventListener("pagehide", store.flush);
-        store.dispose();
+        window.removeEventListener("pagehide", workspace.flush);
+        workspace.dispose();
       };
     });
     ctx.slots.inject(
@@ -2297,7 +3699,10 @@ var index_default = {
     );
     ctx.slots.inject(
       "main",
-      () => ctx.slots.register({ name: "main", key: id }, (props) => (0, import_react10.createElement)(Panel, { ...props, t, store, ctx }))
+      () => ctx.slots.register(
+        { name: "main", key: id },
+        (props) => (0, import_react11.createElement)(Panel, { ...props, t, workspace, ctx })
+      )
     );
   }
 };

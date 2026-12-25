@@ -189,6 +189,33 @@
 .apd .line {
   flex-wrap: wrap;
 }
+/* Keep the workspace grid stable as the active request and save status change. */
+.apd article > header,
+.apd article > footer {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.apd article > header {
+  height: 30px;
+}
+.apd article > header .sample-button {
+  height: 30px;
+  padding-block: 0;
+}
+.apd article > header small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.apd article > footer {
+  height: 28px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.apd article > footer .tab-notice {
+  flex: none;
+  flex-wrap: nowrap;
+}
 .apd h1 {
   font-size: 17px;
   letter-spacing: -0.3px;
@@ -197,6 +224,10 @@
 .apd small,
 .apd footer {
   color: var(--dim);
+}
+.apd small,
+.apd footer,
+.apd header .sample-button {
   font-size: 12px;
 }
 .apd .good {
@@ -238,7 +269,7 @@
 }
 .apd .bar {
   gap: 0;
-  height: 44px;
+  height: 40px;
 }
 .apd .address {
   display: flex;
@@ -353,10 +384,63 @@
   padding: 6px 14px;
   overflow-wrap: anywhere;
 }
-.apd progress {
-  width: 100%;
-  height: 4px;
-  accent-color: var(--blue);
+.apd .response-panel > .line {
+  flex-wrap: nowrap;
+}
+.apd .response-panel > .line > :not(.previous-note, .space) {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.apd .response-panel .previous-note {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.apd .response-stage,
+.apd .response-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.apd .response-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  cursor: wait;
+  background: color-mix(in srgb, var(--dim) 14%, transparent);
+}
+.apd .response-progress {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--blue) 10%, transparent);
+}
+.apd .response-progress::before {
+  content: '';
+  display: block;
+  width: 48%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--blue) 60%, transparent);
+  animation: curvo-request-flow 1.35s ease-in-out infinite;
+}
+@keyframes curvo-request-flow {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(210%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .apd .response-progress::before {
+    animation: none;
+    width: 100%;
+  }
 }
 .apd table {
   width: 100%;
@@ -422,9 +506,22 @@
   }
 }
 .apd article {
-  grid-template-rows: auto auto minmax(310px, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(310px, 1fr) auto;
   gap: 10px;
-  min-height: 520px;
+  min-height: 564px;
+}
+.apd .tab-notice {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+}
+.apd .tab-notice button {
+  color: var(--blue);
+  padding: 3px 7px;
+  background: var(--soft);
 }
 .apd .panes {
   display: grid;
@@ -994,21 +1091,51 @@
   padding: clamp(16px, 4cqw, 42px);
 }
 .apd .prefs h1 {
-  font-size: 22px;
-  margin: 22px 0 6px;
+  font-size: 19px;
+  font-weight: 600;
+  margin: 18px 0 8px;
 }
 .apd .prefs p {
   color: var(--dim);
   margin: 6px 0 20px;
 }
 .apd .setting {
-  padding: 16px;
+  padding: 12px 16px;
   display: flex;
   align-items: center;
   gap: 20px;
 }
 .apd .setting + .setting {
   border-top: 1px solid var(--line);
+}
+.apd .prefs .danger {
+  color: var(--dsw-alias-state-error-primary);
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+.apd .prefs .danger:hover:not(:disabled) {
+  color: var(--dsw-alias-state-error-primary);
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.apd .prefs-confirm {
+  margin: auto;
+  width: min(400px, calc(100vw - 32px));
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink);
+  background: var(--dsw-alias-bg-overlay);
+}
+.apd .prefs-confirm::backdrop {
+  background: rgb(0 0 0 / 32%);
+}
+.apd .prefs-confirm p {
+  margin: 10px 0 20px;
+  line-height: 1.65;
+}
+.apd .prefs-confirm > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 .apd .timeout-field {
   display: flex;
@@ -1036,45 +1163,13 @@
 .apd .setting div {
   flex: 1;
 }
-.apd .prefs button.setting-info {
-  display: inline-grid;
-  place-items: center;
-  vertical-align: middle;
-  margin-left: 4px;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border-radius: 50%;
-  color: var(--dim);
-}
-.apd .prefs button.setting-info:is(:hover, [aria-expanded='true']) {
-  background: var(--tint);
-  color: var(--blue);
-}
-.apd .prefs .setting-title,
-.apd .prefs .info-wrap {
+.apd .prefs .setting-title {
   display: flex;
   align-items: center;
   min-width: 0;
-  white-space: nowrap;
-}
-.apd .prefs .setting-title {
-  overflow-x: auto;
-  scrollbar-width: thin;
 }
 .apd .prefs .setting-title > strong {
   font-weight: 400;
-}
-.apd .prefs .info-wrap {
-  min-width: 28px;
-  flex: 1;
-}
-.apd .prefs .inline-hint {
-  margin-left: 6px;
-  min-width: 0;
-  color: var(--dim);
-  font: 400 12px/24px system-ui;
-  flex: none;
 }
 .apd .prefs button.switch {
   width: 42px;

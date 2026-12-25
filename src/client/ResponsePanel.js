@@ -1,9 +1,10 @@
-import { createElement as h } from 'react'
+import { createElement as h, useLayoutEffect, useRef } from 'react'
 import { byteSize } from './download.js'
 import { JsonView } from './JsonView.js'
 function ResponsePanel({
   t,
   result,
+  previousResponse,
   error,
   busy,
   full,
@@ -22,21 +23,53 @@ function ResponsePanel({
   spec,
   copy,
   feedback,
+  ui,
 }) {
+  const textView = useRef(null)
+  function recordScroll(box) {
+    if (!ui) return
+    const positions = (ui.responseScroll ??= {})
+    positions[active] = { top: box.scrollTop, left: box.scrollLeft }
+  }
+  useLayoutEffect(() => {
+    const box = textView.current
+    if (!ui || !box) return
+    const positions = (ui.responseScroll ??= {})
+    box.scrollTop = positions[active]?.top ?? 0
+    box.scrollLeft = positions[active]?.left ?? 0
+    return () => {
+      if (box.isConnected) recordScroll(box)
+    }
+  }, [active, result, ui])
   const suffix = result?.truncated ? '+' : ''
+  const showStats = result && !busy
   const info = h(
     'div',
     { className: 'line' },
     h('strong', null, t('response')),
-    space,
     result &&
+      !busy &&
+      (error || previousResponse) &&
+      h(
+        'small',
+        {
+          className: 'previous-note warn',
+          role: 'status',
+          title: error ? error + ' ' + t('keptResponse') : t('keptResponse'),
+        },
+        t(error ? 'keptResponse' : 'previousResponse'),
+        ' ',
+        error,
+      ),
+    space,
+    showStats &&
       h(
         'b',
         { className: 'pill ' + (result.status >= 400 ? 'bad' : result.status >= 300 ? 'warn' : 'good') },
         `${result.status} ${result.reason}`,
       ),
-    result && h('small', null, `${result.ms} ms`),
-    result &&
+    showStats && h('small', null, `${result.ms} ms`),
+    showStats &&
       h(
         'small',
         { title: `${result.bytes.toLocaleString()} B${suffix}` },
@@ -81,26 +114,28 @@ function ResponsePanel({
         { disabled: !content },
       ),
     )
-  const response = result
+  const body = result
     ? h(
-        'section',
-        { className: 'response-panel' },
-        info,
-        active === 'pretty' ? h(JsonView, { pretty, t, wrap, toolbar }) : toolbar(),
+        'div',
+        { className: 'response-content', inert: busy ? true : undefined },
+        active === 'pretty' ? h(JsonView, { pretty, t, wrap, toolbar, ui }) : toolbar(),
         result.truncated && active === 'raw' && h('div', { className: 'alert warn' }, t('truncated')),
         active !== 'pretty' &&
           h(
             'pre',
-            { key: active, tabIndex: 0, style: { whiteSpace: wrap ? 'pre-wrap' : 'pre' } },
+            {
+              key: active,
+              ref: textView,
+              onScroll: (event) => recordScroll(event.currentTarget),
+              tabIndex: 0,
+              style: { whiteSpace: wrap ? 'pre-wrap' : 'pre' },
+            },
             content || t('none'),
           ),
-        feedback,
       )
     : h(
-        'section',
-        { className: 'response-panel' },
-        info,
-        busy && h('progress', { 'aria-label': t('busy') }),
+        'div',
+        { className: 'response-content' },
         h(
           'div',
           { className: 'empty', role: 'status' },
@@ -108,9 +143,24 @@ function ResponsePanel({
             ? h('span', { className: 'bad' }, error)
             : h('div', null, h('b', null, '{ }'), t(busy ? 'busy' : 'empty')),
         ),
-        feedback,
       )
-  return response
+  return h(
+    'section',
+    { className: 'response-panel', 'aria-busy': busy },
+    info,
+    h(
+      'div',
+      { className: 'response-stage' },
+      body,
+      busy &&
+        h(
+          'div',
+          { className: 'response-mask' },
+          h('div', { className: 'response-progress', role: 'progressbar', 'aria-label': t('busy') }),
+        ),
+    ),
+    feedback,
+  )
 }
 
 export { ResponsePanel }

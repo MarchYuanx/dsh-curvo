@@ -1,10 +1,11 @@
-import { createElement as h } from 'react'
+import { createElement as h, useLayoutEffect, useRef } from 'react'
 import { enabled, isType, headerText, typeOf } from './request.js'
 import { isManaged } from '../shared/curl.js'
 import { BodyFormats } from './Picker.js'
 import { RequestTable } from './RequestTable.js'
 function RequestPanel({
   t,
+  cursor,
   f,
   tab,
   setTab,
@@ -25,12 +26,32 @@ function RequestPanel({
   space,
   copy,
 }) {
+  const area = useRef(null)
+  useLayoutEffect(() => {
+    const el = area.current
+    if (!el || !cursor) return
+    const saved = cursor[tab]
+    if (saved) {
+      el.setSelectionRange(saved.start, saved.end)
+      el.scrollTop = saved.top
+      el.scrollLeft = saved.left
+    }
+    return () => {
+      cursor[tab] = {
+        start: el.selectionStart,
+        end: el.selectionEnd,
+        top: el.scrollTop,
+        left: el.scrollLeft,
+      }
+    }
+  }, [tab, cursor, masked, privateCurl])
   const tabs = ['params', 'requestHeaders', 'requestBody', 'curl']
   const editor =
     tab === 'curl' && prefs.maskCurl && !reveal && privateCurl
       ? h('div', { className: 'empty' }, t('hidden'))
       : tab === 'curl'
         ? h('textarea', {
+            ref: area,
             className: 'curl-editor',
             value: text,
             readOnly: busy,
@@ -38,13 +59,28 @@ function RequestPanel({
             spellCheck: false,
             'aria-invalid': !!f.issue && note === f.issue,
             'aria-label': t('curlImport'),
-            onPaste: () => setReveal(false),
+            onPaste: (e) => {
+              setReveal(false)
+              const el = e.currentTarget
+              const pasted = e.clipboardData.getData('text/plain')
+              // Textareas normalize CRLF. Keep the original full command when available.
+              if (
+                !busy &&
+                pasted.includes('\r\n') &&
+                el.selectionStart === 0 &&
+                el.selectionEnd === el.value.length
+              ) {
+                e.preventDefault()
+                importCurl(pasted)
+              }
+            },
             onChange: (e) => importCurl(e.target.value),
           })
         : f.issue
           ? h('div', { className: 'empty' }, t('invalid'))
           : tab === 'requestBody'
             ? h('textarea', {
+                ref: area,
                 value: f.body,
                 readOnly: busy,
                 placeholder: t('requestBody'),

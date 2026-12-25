@@ -14,7 +14,7 @@
 
 Curvo 是一款在 **DeepSeek Harness** 侧栏里使用的轻量级 API 调试工具。把浏览器复制的 cURL 粘贴进来，就能修改请求头和查询参数、发送请求、查看 JSON 响应，不用切换应用。
 
-![Curvo 主界面：请求方法菜单、JSONPlaceholder 示例和可搜索的 JSON 响应](./docs/home.png)
+![Curvo 主界面：GET 请求](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.1.0/docs/screenshots/get.png)
 
 **正在编辑的请求和上一次收到的响应彼此独立。** 你可以一边查看返回数据，一边取消勾选某个参数、修改请求体，甚至粘贴另一条 cURL。编辑不会自动发送请求，也不会清掉上一次的响应。
 
@@ -56,9 +56,11 @@ curl 'https://jsonplaceholder.typicode.com/posts/1' \
 
 1. 确认目标地址后，点击 **发送**，或按 `⌘ Enter` / `Ctrl Enter`。
 2. 在 **格式化 JSON** 中搜索 `title`。按 `Enter` 或 `Shift Enter` 跳转到下一个或上一个匹配项，按 `Esc` 退出搜索并恢复之前的折叠状态。
-3. 把地址里的 `/posts/1` 改成 `/posts/2`，下方仍会显示第一条响应。如果想保留它，先点复制按钮旁的下载图标，再发送下一条请求。
+3. 右键复制当前标签页，把副本地址中的 `/posts/1` 改成 `/posts/2`，发送后切回原标签页对照结果。
 
-> 重新发送时会清空上一条响应，即使新请求超时或被取消也不会恢复。取消只会停止等待，不能撤销服务器已经执行的操作。
+> 请求中、网络失败、超时或取消后保留上一条响应。收到新的 HTTP 响应（包括 4xx、5xx）时才替换。取消不能撤销服务器已经执行的操作。
+
+点击 **＋** 最多打开 **10 个标签页**，可同时发送 **5 个请求**。双击标题重命名，拖拽排序，右键查看更多操作。关闭后可在 5 秒内撤销。副本会排除已识别的敏感请求头，但仍含 URL 和正文。
 
 ## 常用操作
 
@@ -69,6 +71,8 @@ curl 'https://jsonplaceholder.typicode.com/posts/1' \
 | 查看长响应 | 拖动分隔条调整高度，双击还原，也可以最大化响应区。对象和数组均可折叠。搜索范围覆盖格式化预览中的全部内容，包括尚未显示的行。 |
 | 复制或保存 | 根据当前标签页导出格式化 JSON、响应原文或响应头。搜索、折叠不会改变导出内容，保存也不会重新发请求。 |
 | 调整超时 | 打开 **设置 → 请求设置**，输入 1–300 之间的整数，单位为秒。默认 **30 秒**，下次发送时生效。 |
+
+![在 Curvo 中编辑 POST 请求](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.1.0/docs/screenshots/post.png)
 
 ### 快捷键
 
@@ -82,13 +86,14 @@ curl 'https://jsonplaceholder.typicode.com/posts/1' \
 ## 本地数据与隐私
 
 <p align="center">
-  <img src="./docs/settings.png" width="680" alt="Curvo 设置：请求超时时间、本地记录和敏感请求头遮挡">
+  <img src="https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.1.0/docs/screenshots/settings.png" width="680" alt="Curvo 设置：请求设置、本地存储和隐私保护">
 </p>
 
 请求由本机的 Harness 发送到你指定的地址。Curvo 只解析 cURL 中的请求信息，不执行 Shell 命令，也不读取命令中引用的本地文件。
 
 | 设置 | 默认值 |
 | --- | --- |
+| 恢复上次打开的标签页 | 默认开启，关闭后最多保留一个标签页。已手动关闭的设置保持不变。 |
 | 记住最近一次有效请求、记住最近一次响应 | 均开启，可分别关闭 |
 | 保存敏感请求头 | 关闭 |
 | 隐藏表格中的敏感请求头 | 关闭 |

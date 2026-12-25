@@ -8,7 +8,6 @@ function exportSpec(result, view) {
   if (!result) return {}
   if (view === 'headers') return { ext: 'txt', label: 'saveHeaders' }
   if (result.truncated) return { blocked: 'partial' }
-  if (view === 'pretty') return { ext: 'json', label: 'savePretty' }
   const mime = (/^content-type:[ \t]*([^;\s]+)/im.exec(result.headers)?.[1] || '').toLowerCase()
   if (
     /^(image|audio|video|font)\//.test(mime) ||
@@ -16,6 +15,7 @@ function exportSpec(result, view) {
     result.raw.includes('\0')
   )
     return { blocked: 'binary' }
+  if (view === 'pretty') return { ext: 'json', label: 'savePretty' }
   let ext = 'txt'
   if (/[/+]json$/.test(mime) || /^\s*[\[{]/.test(result.raw)) {
     try {

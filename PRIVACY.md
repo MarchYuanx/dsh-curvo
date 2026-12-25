@@ -1,10 +1,12 @@
 # Curvo privacy notes · 隐私说明
 
-[English](#english) · [简体中文](#简体中文) · `1.0.0`
+[English](#english) · [简体中文](#简体中文) · `1.1.0`
 
 ## English
 
-**Curvo remembers your latest valid request and latest response by default.** To work without retaining them, open **Settings → Data and privacy** and turn off **Remember latest request** and **Remember latest response** **before** pasting data. The current contents can still be visible in memory until cleared.
+**Curvo restores open tabs and remembers the latest valid request and response per tab by default.** To avoid saving them, turn off **Save requests** and **Save responses** before pasting data. Turn off **Restore open tabs** to avoid saving tab names and order.
+
+Opting into tab restoration moves history to IndexedDB and stores the active tab, names, order and selected views. Content settings apply to each tab. Switching restoration off retains only the active tab according to those settings. Closing a tab removes its saved records; the last close can be undone from memory for five seconds. Failed credential deletion may leave a local reference for retry on startup. Restoration never sends requests.
 
 ### Where data goes
 
@@ -14,19 +16,19 @@
 
 ### What stays on this device
 
-| Data | Default | Storage and scope |
-| --- | --- | --- |
-| Latest valid request | On | Harness UI local storage: URL, query, body, ordinary headers and disabled rows. Invalid or incomplete edits don't replace the last valid draft. |
-| Latest response | On | Harness UI local storage: response text up to 2 MiB, filtered response headers, status, duration, byte count and truncation flag. When request history is enabled, a path-derived filename prefix may also be saved. |
-| Recognized sensitive request headers | Off | If explicitly enabled, values are kept by the Harness credential service. Local history holds a reference. Actual storage protection depends on the configured provider. |
-| Preferences | Local | Timeout, history and masking choices. These are not per-chat settings. |
+| Data                                 | Default | Storage and scope                                                                                                                                                                                                    |
+| ------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Latest valid request                 | On      | Harness UI local storage: URL, query, body, ordinary headers and disabled rows. Invalid or incomplete edits don't replace the last valid draft.                                                                      |
+| Latest response                      | On      | Harness UI local storage: response text up to 2 MiB, filtered response headers, status, duration, byte count and truncation flag. When request history is enabled, a path-derived filename prefix may also be saved. |
+| Recognized sensitive request headers | Off     | If explicitly enabled, values are kept by the Harness credential service. Local history holds a reference. Actual storage protection depends on the configured provider.                                             |
+| Preferences                          | Local   | Timeout, history and masking choices. These are not per-chat settings.                                                                                                                                               |
 
 Header filtering uses names such as `Authorization`, `Cookie`, and names containing `token` or `api-key`. **It is not a general secret scanner.** URLs, path segments, query parameters, custom headers and request or response bodies may contain personal data or credentials, including values echoed by a server. Ordinary local history is not an encrypted vault.
 
 ### Control and deletion
 
 - Turning off a history switch removes its saved record. Disabling sensitive header retention requests deletion of the saved values. If storage reports an error, retry clearing before uninstalling.
-- The trash icon clears the current request and response and their saved records. It does not remove preferences. **Reset** restores defaults and may save the current data again. It is not a deletion control.
+- The trash icon clears only the current tab. **Settings → Local Storage → Clear local data** clears all Curvo tabs, drafts, responses and undo history and requests removal of saved sensitive headers. It keeps preferences and cannot be undone. **Restore defaults** may save the current data again; it is not a deletion control.
 - Both masking options are off by default. Masking does not change what is sent. Copying the original cURL can include actual credentials even when its display is hidden.
 - Clipboard contents, exported files and server logs are outside Curvo's control. Check filenames and contents before sharing. Clear local data **before** uninstalling; uninstalling alone is not a verified deletion method.
 
@@ -34,7 +36,9 @@ For questions, [open an issue](https://github.com/MarchYuanx/dsh-curvo/issues) w
 
 ## 简体中文
 
-**Curvo 默认记住最近一次有效请求和最近一次响应。** 如果不希望保留记录，请在粘贴数据前进入 **设置 → 数据与隐私**，关闭 **记住最近一次请求** 和 **记住最近一次响应**。关闭保存后，当前内容仍可能留在内存和界面中，直到主动清空。
+**Curvo 默认恢复打开的标签页并保存各页最近一次有效请求和响应。** 不希望保存内容时，请在粘贴前关闭 **保存请求内容** 和 **保存响应内容**。如不希望保存标签名称和顺序，请同时关闭 **恢复上次打开的标签页**。
+
+开启标签恢复会把记录迁移到 IndexedDB，并保存当前标签、名称、顺序和选中的视图。内容保存选项对每个标签页生效。关闭恢复后，仅按隐私设置保留当前页。关闭标签页会移除对应的本地记录，最后一次关闭的内容可在内存中保留 5 秒供撤销。凭证清理失败时，本机可能保留引用以便启动时重试。恢复不会自动发送请求。
 
 ### 数据会发到哪里
 
@@ -44,19 +48,19 @@ For questions, [open an issue](https://github.com/MarchYuanx/dsh-curvo/issues) w
 
 ### 本机保留的内容
 
-| 数据 | 默认设置 | 存储位置和范围 |
-| --- | --- | --- |
-| 最近一次有效请求 | 开启 | Harness 界面的本地存储：URL、查询参数、正文、普通请求头和停用的参数行。未完成或无法解析的编辑不会替换最后一次有效草稿。 |
-| 最近一次响应 | 开启 | Harness 界面的本地存储：最多 2 MiB 的响应文本、过滤后的响应头、状态、耗时、字节数和截断标记。开启请求记忆时，还可能保存由路径生成的文件名前缀。 |
-| 已识别的敏感请求头 | 关闭 | 主动开启后，字段值由 Harness 凭证服务保管，本地记录保留引用。实际保护方式取决于所用的凭证服务。 |
-| 偏好设置 | 本机保存 | 包含超时时间、记忆和遮挡选项，不按聊天会话隔离。 |
+| 数据               | 默认设置 | 存储位置和范围                                                                                                                                  |
+| ------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 最近一次有效请求   | 开启     | Harness 界面的本地存储：URL、查询参数、正文、普通请求头和停用的参数行。未完成或无法解析的编辑不会替换最后一次有效草稿。                         |
+| 最近一次响应       | 开启     | Harness 界面的本地存储：最多 2 MiB 的响应文本、过滤后的响应头、状态、耗时、字节数和截断标记。开启请求记忆时，还可能保存由路径生成的文件名前缀。 |
+| 已识别的敏感请求头 | 关闭     | 主动开启后，字段值由 Harness 凭证服务保管，本地记录保留引用。实际保护方式取决于所用的凭证服务。                                                 |
+| 偏好设置           | 本机保存 | 包含超时时间、记忆和遮挡选项，不按聊天会话隔离。                                                                                                |
 
 过滤规则依据字段名称识别 `Authorization`、`Cookie` 以及含 `token`、`api-key` 等字样的请求头。**它不能识别所有敏感数据。** URL 路径、查询参数、自定义字段、请求体和响应正文都可能含有个人数据或凭证，包括服务器原样返回的值。普通本地记录不是加密保险箱。
 
 ### 控制和删除数据
 
 - 关闭某一项记忆开关会移除对应的已保存记录。关闭敏感请求头保存时，Curvo 会请求清除已保存的值。如果界面提示存储失败，请在卸载前重试清除。
-- 主界面的垃圾桶会清空当前请求、响应及其本地记录，保留偏好设置。**Reset** 恢复默认设置，可能重新保存当前内容，不是删除操作。
+- 主界面的垃圾桶只清空当前页。**设置 → 本地存储 → 清除本地数据** 会清除 Curvo 所有标签页、草稿、响应和撤销记录，并请求移除已保存的敏感请求头。此操作保留设置，不可撤销。**恢复默认设置** 可能重新保存当前内容，不是删除操作。
 - 两个遮挡选项默认均关闭。遮挡不改变实际发送的内容。即使界面隐藏了 cURL，复制原文仍可能包含真实凭证。
 - 系统剪贴板、导出文件和目标服务器日志不受 Curvo 控制。分享前请检查文件名和内容。请在卸载前主动清空本地数据，不能假定卸载插件会一并删除记录。
 

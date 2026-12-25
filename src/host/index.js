@@ -60,12 +60,14 @@ export async function send(input, signal, blockedPort) {
   }
 }
 
-// One optional credential record per profile. The random reference lives only
+// One optional record per tab. The original tab keeps the v1.0 record key.
 // alongside the matching draft, never in a URL or application log.
 async function vault(credentials, input) {
-  const { action, ref, headers } = JSON.parse(input)
+  const { action, ref, headers, tabId = 'primary' } = JSON.parse(input)
   if (!/^[a-f0-9-]{36}$/.test(ref)) fail('access')
-  const key = 'curvo/latest'
+  if (typeof tabId !== 'string' || (tabId !== 'primary' && !/^[a-f0-9-]{36}$/.test(tabId)))
+    fail('access')
+  const key = tabId === 'primary' ? 'curvo/latest' : `curvo/tab-${tabId}`
   if (action === 'save') {
     if (
       !Array.isArray(headers) ||

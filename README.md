@@ -14,7 +14,7 @@
 
 Curvo is a lightweight API client for **DeepSeek Harness**. Paste a cURL command from your browser, change a header or query parameter, and inspect the JSON response without leaving your workspace.
 
-![Curvo showing the HTTP method menu and a JSONPlaceholder response in the searchable JSON viewer](./docs/home.png)
+![Curvo workspace with a GET request](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.1.0/docs/screenshots/get.png)
 
 Curvo keeps the **request you're editing** separate from the **last response you received**. You can uncheck a parameter, change the request body, or paste a different command while keeping the previous result in view. Editing never sends a request.
 
@@ -56,9 +56,11 @@ curl 'https://jsonplaceholder.typicode.com/posts/1' \
 
 1. Check the destination and choose **Send**, or press `⌘ Enter` / `Ctrl Enter`.
 2. In **Pretty JSON**, search for `title`. Use `Enter` and `Shift Enter` to step through matches. Press `Esc` to close search and restore your folds.
-3. Change `/posts/1` to `/posts/2`. The first response remains visible until you send again. Use the download icon beside **Copy** to save it before sending the next request.
+3. Right-click the tab, duplicate it and change `/posts/1` to `/posts/2`. Send the copy and switch back to compare results.
 
-> A new send clears the previous result, even if the new request times out or is cancelled. Cancelling stops Curvo from waiting; it cannot undo work the server has already performed.
+> The previous response stays visible while a request is pending and after a network failure, timeout or cancellation. Any new HTTP response, including a 4xx or 5xx, replaces it. Cancelling cannot undo work the server has already performed.
+
+Open up to **10 tabs** with **+** and run **5 requests** concurrently. Double-click a title to rename, drag to reorder, or right-click for more actions. Undo a close within five seconds. Duplicates exclude recognized sensitive headers, but still include URLs and bodies.
 
 ## Working with Curvo
 
@@ -69,6 +71,8 @@ curl 'https://jsonplaceholder.typicode.com/posts/1' \
 | Read a large response | Drag the divider, double-click to reset it, or maximize the response. Fold objects and arrays. Search covers the entire formatted preview, including rows not yet displayed. |
 | Copy or save | The active response tab determines the output: formatted JSON, raw text, or response headers. Search and folding don't change the exported text. Saving does not repeat the request. |
 | Adjust the timeout | Open **Settings → Requests**. Enter a whole number from 1 to 300 seconds. The default is **30 seconds**. |
+
+![Editing a POST request in Curvo](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.1.0/docs/screenshots/post.png)
 
 ### Keyboard shortcuts
 
@@ -82,13 +86,14 @@ curl 'https://jsonplaceholder.typicode.com/posts/1' \
 ## Local data and privacy
 
 <p align="center">
-  <img src="./docs/settings.png" width="680" alt="Curvo settings for request timeout, local history and header masking">
+  <img src="https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.1.0/docs/screenshots/settings.png" width="680" alt="Curvo settings for requests, local storage and privacy">
 </p>
 
 Requests are sent by the local Harness host to the URL you specify. Curvo parses cURL as data; it doesn't run a shell command or read local files referenced by it.
 
 | Setting | Default |
 | --- | --- |
+| Restore open tabs | On. Turn it off to retain at most one tab. Existing opt-outs are respected. |
 | Remember the latest valid request and the latest response | On, independently configurable |
 | Remember sensitive request headers | Off |
 | Mask sensitive header values in the table | Off |

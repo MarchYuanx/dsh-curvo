@@ -77,7 +77,7 @@ test('migrate latest, never store raw credentials or request metadata in local h
   assert.equal(b.read().result.raw, result.raw)
   assert.equal(b.read().result.headers, 'x-example: 1')
   assert(!b.read().text.includes('sample-only'))
-  assert(b.read().text.includes('X-Example'.toLowerCase()))
+  assert(b.read().text.includes('X-Example'))
   dispose()
 })
 test('cURL is visible by default independently of header masking and storage', () => {

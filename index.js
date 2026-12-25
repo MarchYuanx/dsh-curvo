@@ -11,8 +11,8 @@ function words(s) {
     const c = s[i], next = s[i + 1];
     if (c === "\\" && q !== "'") {
       if (next === void 0) fail("syntax");
-      if (next === "\n") {
-        i++;
+      if (next === "\n" || next === "\r" && s[i + 2] === "\n") {
+        i += next === "\r" ? 2 : 1;
         continue;
       }
       if (!q || '"\\$`'.includes(next)) {
@@ -47,10 +47,17 @@ function words(s) {
   return out;
 }
 function parse(input) {
-  const a = words(input.trim().replace(/\r\n/g, "\n"));
+  const a = words(input.trim());
   if (a[0] !== "curl") fail("syntax");
   let url, method, follow = false, json = false, head = false;
-  const headers = new Headers(), data = [], managed = [];
+  const headers = new Headers(), data = [], managed = [], headerRows = [];
+  function setHeader(name, value) {
+    headers.set(name, value);
+    for (let j = headerRows.length - 1; j >= 0; j--) {
+      if (headerRows[j][0].toLowerCase() === name) headerRows.splice(j, 1);
+    }
+    headerRows.push([name, value]);
+  }
   for (let i = 1; i < a.length; i++) {
     let k = a[i], inline;
     if (/^--[^=]+=/.test(k)) {
@@ -65,7 +72,8 @@ function parse(input) {
     else if (k === "-H" || k === "--header") {
       const line = value(), n = line.indexOf(":");
       if (n < 1 || /[\r\n]/.test(line)) fail("header");
-      const key = line.slice(0, n).trim().toLowerCase();
+      const spelling = line.slice(0, n).trim(), key = spelling.toLowerCase();
+      headerRows.push([spelling, line.slice(n + 1).trim()]);
       if (isManaged(key)) {
         managed.push([key, line.slice(n + 1).trim()]);
         continue;
@@ -84,8 +92,8 @@ function parse(input) {
     } else if (k === "-b" || k === "--cookie") {
       const v = value();
       if (!v.includes("=")) fail("file");
-      headers.set("cookie", v);
-    } else if (k === "-A" || k === "--user-agent") headers.set("user-agent", value());
+      setHeader("cookie", v);
+    } else if (k === "-A" || k === "--user-agent") setHeader("user-agent", value());
     else if (k === "--location" || k === "-L") follow = true;
     else if (k === "--head" || k === "-I") head = true;
     else if (["--compressed", "--silent", "-s", "-sS", "-i", "--include", "--globoff", "-g"].includes(k))
@@ -107,14 +115,17 @@ function parse(input) {
   method ??= head ? "HEAD" : data.length ? "POST" : "GET";
   if (!methods.includes(method) || data.length && ["HEAD", "GET"].includes(method)) fail("method");
   const suppressType = headers.get("content-type") === "";
-  if (suppressType) headers.delete("content-type");
-  else if (data.length && !headers.has("content-type"))
-    headers.set("content-type", json ? "application/json" : "application/x-www-form-urlencoded");
-  if (json && !headers.has("accept")) headers.set("accept", "application/json");
+  if (suppressType) {
+    headers.delete("content-type");
+    headerRows.find(([k]) => k.toLowerCase() === "content-type").push(false);
+  } else if (data.length && !headers.has("content-type"))
+    setHeader("content-type", json ? "application/json" : "application/x-www-form-urlencoded");
+  if (json && !headers.has("accept")) setHeader("accept", "application/json");
   return {
     url,
     method,
     headers,
+    headerRows,
     managed,
     body: data.length ? data.join(json ? "" : "&") : void 0,
     follow,
@@ -196,9 +207,11 @@ async function send(input, signal, blockedPort) {
   };
 }
 async function vault(credentials, input) {
-  const { action, ref, headers } = JSON.parse(input);
+  const { action, ref, headers, tabId = "primary" } = JSON.parse(input);
   if (!/^[a-f0-9-]{36}$/.test(ref)) fail("access");
-  const key = "curvo/latest";
+  if (typeof tabId !== "string" || tabId !== "primary" && !/^[a-f0-9-]{36}$/.test(tabId))
+    fail("access");
+  const key = tabId === "primary" ? "curvo/latest" : `curvo/tab-${tabId}`;
   if (action === "save") {
     if (!Array.isArray(headers) || !headers.every((p) => Array.isArray(p) && p.length === 2 && p.every((v) => typeof v === "string")))
       fail("header");

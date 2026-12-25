@@ -1,0 +1,101 @@
+<p align="center">
+  <img src="./docs/curvo-banner.svg" width="100%" alt="Curvo — 发出请求，接收响应，化繁为简。">
+</p>
+<p align="center">
+  <a href="./README.md">English</a> · 简体中文 · <a href="./CHANGELOG.md#简体中文">更新日志</a> · <a href="./PRIVACY.md#简体中文">隐私说明</a> · <a href="./LICENSE">MIT 许可</a> · <a href="https://github.com/MarchYuanx/dsh-curvo/issues">问题反馈</a>
+</p>
+
+Curvo 是一款在 **DeepSeek Harness** 侧栏里使用的轻量级 API 调试工具。把浏览器复制的 cURL 粘贴进来，就能修改请求头和查询参数、发送请求、查看 JSON 响应，不用切换应用。
+
+![Curvo 主界面：请求方法菜单、JSONPlaceholder 示例和可搜索的 JSON 响应](./docs/home.png)
+
+**正在编辑的请求和上一次收到的响应彼此独立。** 你可以一边查看返回数据，一边取消勾选某个参数、修改请求体，甚至粘贴另一条 cURL。编辑不会自动发送请求，也不会清掉上一次的响应。
+
+## 安装
+
+目前可通过 DeepSeek Harness 的本地目录安装。Curvo 的开发环境使用 DSH `0.3.0-rc.5`。
+
+1. 下载仓库 ZIP 并解压，或使用 Git 克隆：
+
+   ```sh
+   git clone https://github.com/MarchYuanx/dsh-curvo.git
+   ```
+
+2. 在 DeepSeek Harness 中打开 **插件 → 添加插件**，选择从本地目录安装。
+3. 选中同时包含 `package.json` 和 `cordis.patch.yml` 的项目根目录，安装后从侧栏打开 **Curvo**。
+
+仓库包含已构建的插件，使用时无需安装开发依赖。本地安装会链接到这个目录，安装后请保留原目录。
+
+## 试发一条请求
+
+把下面这条命令粘贴到 URL 输入框或 **cURL** 标签页。它会读取 JSONPlaceholder 上的一条公开示例文章，不需要账号或密钥。
+
+```bash
+curl 'https://jsonplaceholder.typicode.com/posts/1' \
+  -H 'Accept: application/json'
+```
+
+1. 确认目标地址后，点击 **发送**，或按 `⌘ Enter` / `Ctrl Enter`。
+2. 在 **格式化 JSON** 中搜索 `title`。按 `Enter` 或 `Shift Enter` 跳转到下一个或上一个匹配项，按 `Esc` 退出搜索并恢复之前的折叠状态。
+3. 把地址里的 `/posts/1` 改成 `/posts/2`，下方仍会显示第一条响应。如果想保留它，先点复制按钮旁的下载图标，再发送下一条请求。
+
+> 重新发送时会清空上一条响应，即使新请求超时或被取消也不会恢复。取消只会停止等待，不能撤销服务器已经执行的操作。
+
+## 常用操作
+
+| 想做什么 | 如何操作 |
+| --- | --- |
+| 修改请求 | 支持 `GET`、`POST`、`PUT`、`PATCH`、`DELETE`、`HEAD` 和 `OPTIONS`。直接编辑 URL，或在 **查询参数**、**请求头** 表格中增删字段。取消勾选即可暂时排除该行，无需删除。 |
+| 指定请求体格式 | 可选 JSON、纯文本、XML、HTML、表单 URL 编码、自动或不发送类型。切换格式只修改 `Content-Type`，**不会转换正文**。要调整 JSON 缩进，请单独点击 **美化 JSON**。 |
+| 查看长响应 | 拖动分隔条调整高度，双击还原，也可以最大化响应区。对象和数组均可折叠。搜索范围覆盖格式化预览中的全部内容，包括尚未显示的行。 |
+| 复制或保存 | 根据当前标签页导出格式化 JSON、响应原文或响应头。搜索、折叠不会改变导出内容，保存也不会重新发请求。 |
+| 调整超时 | 打开 **设置 → 请求设置**，输入 1–300 之间的整数，单位为秒。默认 **30 秒**，下次发送时生效。 |
+
+### 快捷键
+
+| 操作 | macOS | Windows / Linux |
+| --- | --- | --- |
+| 发送请求 | `⌘ Enter` | `Ctrl Enter` |
+| 搜索格式化 JSON | `⌘ F` | `Ctrl F` |
+| 下一个 / 上一个匹配项 | `Enter` / `Shift Enter` | `Enter` / `Shift Enter` |
+| 关闭搜索 | `Esc` | `Esc` |
+
+## 本地数据与隐私
+
+<p align="center">
+  <img src="./docs/settings.png" width="680" alt="Curvo 设置：请求超时时间、本地记录和敏感请求头遮挡">
+</p>
+
+请求由本机的 Harness 发送到你指定的地址。Curvo 只解析 cURL 中的请求信息，不执行 Shell 命令，也不读取命令中引用的本地文件。
+
+| 设置 | 默认值 |
+| --- | --- |
+| 记住最近一次有效请求、记住最近一次响应 | 均开启，可分别关闭 |
+| 保存敏感请求头 | 关闭 |
+| 隐藏表格中的敏感请求头 | 关闭 |
+| 隐藏含凭证的 cURL | 关闭 |
+
+Curvo 会从普通本地记录中过滤识别出的敏感请求头，例如 `Authorization` 和 `Cookie`。如果你主动开启保存，敏感请求头会交给 Harness 凭证服务。**URL、请求体、响应正文和未识别的自定义请求头仍可能包含隐私数据。** 如果不想保留调试记录，请在粘贴请求前关闭请求和响应的两个记忆开关。
+
+遮挡只影响显示。**复制 cURL 原文时仍会包含真实值**，分享前请先检查。主界面的垃圾桶用于清空当前请求和响应；**Reset** 用于恢复默认设置，会重新开启记录保存，不是清空按钮。
+
+## 兼容范围与限制
+
+- 每次导入一条 Bash 格式的 HTTP(S) cURL。常用选项包括 `--url`、`-X`、`-H`、`-b`（内联 Cookie）、`-d`、`--data-raw`、`--data-binary`（内联文本）、`--json`、`-I` 和 `-L`。
+- Curvo 不实现完整的 cURL 命令行功能，不支持 Shell 变量展开、文件上传或任意命令行选项。`Host`、`Connection`、`Content-Length` 等字段由底层 HTTP 客户端管理，同名请求头可能被合并。
+- 默认不跟随重定向。使用 `-L` 时，最多跟随 5 次同源重定向。
+- 命令大小上限为 **512 KiB**。响应按 UTF-8 文本解码，最多预览 **2 MiB**。内容被截断时只能复制预览部分，不能下载响应正文。暂不支持二进制文件下载。
+
+## 本地开发
+
+建议使用 Node.js 22.18+ 或 24 LTS 和 npm。请修改 `src/` 下的源码，不要直接编辑根目录自动生成的入口文件。
+
+```sh
+npm ci --ignore-scripts
+npm run build
+npm run check
+```
+
+模块划分和本地检查步骤见 [开发指南](./DEVELOPMENT.md)。如需[反馈问题](https://github.com/MarchYuanx/dsh-curvo/issues)，请附上 DSH 版本、操作系统和最小复现示例，并提前移除凭证及业务数据。
+
+由 [MarchYuanx](https://github.com/MarchYuanx) 开发，采用 [MIT 许可](./LICENSE)。

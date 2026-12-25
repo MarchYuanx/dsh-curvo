@@ -1,0 +1,1 @@
+{"meta":{"title":"Curvo","description":"轻量级 API 调试工具。在侧栏粘贴 Bash cURL，发送 HTTP(S) 请求，查看并复制 JSON、原文和响应头。仅支持内联文本。默认超时 30 秒，可在设置中调整，响应预览上限 2 MiB。"}}

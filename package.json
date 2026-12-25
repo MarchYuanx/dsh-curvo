@@ -1,0 +1,83 @@
+{
+  "name": "dsh-plugin-curvo",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Curvo — a lightweight cURL and HTTP client for DeepSeek Harness",
+  "homepage": "https://github.com/MarchYuanx/dsh-curvo#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MarchYuanx/dsh-curvo.git"
+  },
+  "bugs": {
+    "url": "https://github.com/MarchYuanx/dsh-curvo/issues"
+  },
+  "author": {
+    "name": "MarchYuanx",
+    "url": "https://github.com/MarchYuanx"
+  },
+  "license": "MIT",
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "api-client",
+    "http-client",
+    "curl",
+    "json-viewer",
+    "api-testing",
+    "developer-tools"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.5"
+  },
+  "scripts": {
+    "prepublishOnly": "npm run check",
+    "build": "node scripts/build.js",
+    "check:build": "node scripts/build.js --check",
+    "test": "node --test",
+    "lint": "eslint src test scripts",
+    "format": "prettier --write src test scripts eslint.config.js package.json",
+    "check": "npm run lint && npm run check:build && node --check index.js && node --check client.js && npm test"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "docs/curvo-banner.svg",
+    "docs/home.png",
+    "docs/settings.png",
+    "README.zh-CN.md",
+    "DEVELOPMENT.md",
+    "CHANGELOG.md",
+    "PRIVACY.md",
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "LICENSE"
+  ],
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "prettier": "3.6.2"
+  }
+}

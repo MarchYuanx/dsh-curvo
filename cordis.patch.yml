@@ -1,0 +1,4 @@
+- insert:
+    - id: curvo
+      name: 'dsh-plugin-curvo'
+      config: {}

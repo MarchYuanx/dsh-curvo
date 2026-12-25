@@ -2,11 +2,11 @@
 
 [English](#english) · [简体中文](#简体中文)
 
-## Unreleased · 1.0.0
+## 1.0.0 · 2026-12-25
 
 ### English
 
-First public release in preparation. The version in the package manifest is `1.0.0`; no release date has been assigned.
+First public release of Curvo for DeepSeek Harness.
 
 #### Added
 
@@ -29,7 +29,7 @@ One inline HTTP(S) request at a time, up to 512 KiB of command text. Response pr
 
 ### 简体中文
 
-首个公开版本正在准备中。当前包版本为 `1.0.0`，尚未确定发布日期。
+Curvo 面向 DeepSeek Harness 用户的首个公开版本。
 
 #### 新增功能
 

@@ -2,7 +2,12 @@
   <img src="./docs/curvo-banner.svg" width="100%" alt="Curvo — Send. Receive. Simplify.">
 </p>
 <p align="center">
-  English · <a href="./README.zh-CN.md">简体中文</a> · <a href="./CHANGELOG.md">Changelog</a> · <a href="./PRIVACY.md">Privacy</a> · <a href="./LICENSE">MIT License</a> · <a href="https://github.com/MarchYuanx/dsh-curvo/issues">Issues</a>
+  <a href="https://github.com/MarchYuanx/dsh-curvo/actions/workflows/ci.yml"><img src="https://github.com/MarchYuanx/dsh-curvo/actions/workflows/ci.yml/badge.svg?branch=main" alt="Curvo checks on main"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/MarchYuanx/dsh-curvo" alt="MIT License"></a>
+  <a href="https://github.com/MarchYuanx/dsh-curvo/stargazers"><img src="https://img.shields.io/github/stars/MarchYuanx/dsh-curvo?style=flat" alt="GitHub stars"></a>
+</p>
+<p align="center">
+  English · <a href="./README.zh-CN.md">简体中文</a> · <a href="./CHANGELOG.md">Changelog</a> · <a href="./PRIVACY.md">Privacy</a> · <a href="https://github.com/MarchYuanx/dsh-curvo/issues">Issues</a>
 </p>
 
 Curvo is a lightweight API client for **DeepSeek Harness**. Paste a cURL command from your browser, change a header or query parameter, and inspect the JSON response without leaving your workspace.

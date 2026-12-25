@@ -2,7 +2,12 @@
   <img src="./docs/curvo-banner.svg" width="100%" alt="Curvo — 发出请求，接收响应，化繁为简。">
 </p>
 <p align="center">
-  <a href="./README.md">English</a> · 简体中文 · <a href="./CHANGELOG.md#简体中文">更新日志</a> · <a href="./PRIVACY.md#简体中文">隐私说明</a> · <a href="./LICENSE">MIT 许可</a> · <a href="https://github.com/MarchYuanx/dsh-curvo/issues">问题反馈</a>
+  <a href="https://github.com/MarchYuanx/dsh-curvo/actions/workflows/ci.yml"><img src="https://github.com/MarchYuanx/dsh-curvo/actions/workflows/ci.yml/badge.svg?branch=main" alt="Curvo 主分支检查状态"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/MarchYuanx/dsh-curvo" alt="MIT 许可"></a>
+  <a href="https://github.com/MarchYuanx/dsh-curvo/stargazers"><img src="https://img.shields.io/github/stars/MarchYuanx/dsh-curvo?style=flat" alt="GitHub 星标数"></a>
+</p>
+<p align="center">
+  <a href="./README.md">English</a> · 简体中文 · <a href="./CHANGELOG.md#简体中文">更新日志</a> · <a href="./PRIVACY.md#简体中文">隐私说明</a> · <a href="https://github.com/MarchYuanx/dsh-curvo/issues">问题反馈</a>
 </p>
 
 Curvo 是一款在 **DeepSeek Harness** 侧栏里使用的轻量级 API 调试工具。把浏览器复制的 cURL 粘贴进来，就能修改请求头和查询参数、发送请求、查看 JSON 响应，不用切换应用。

@@ -13,7 +13,8 @@ import { autoTitle } from './workspace.js'
 import { samples } from './samples.js'
 import mainCss from './main.css'
 import tabsCss from './tabs.css'
-const css = mainCss + '\n' + tabsCss
+import verbs from './verbs.css'
+const css = mainCss + '\n' + tabsCss + '\n' + verbs
 function Panel(props) {
   const { workspace, t } = props
   const snapshot = useSyncExternalStore(workspace.subscribe, workspace.read)

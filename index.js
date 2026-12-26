@@ -158,8 +158,135 @@ function timeoutSeconds(value) {
   return validTimeout(seconds) ? seconds : DEFAULT_TIMEOUT;
 }
 
+// src/client/request.js
+var sensitive = (k) => /authorization|cookie|token|api[-_]?key|secret|password|credential|session|signature|authentication/i.test(
+  k
+);
+var enabled = (row) => row[2] !== false;
+var isType = ([k]) => k.trim().toLowerCase() === "content-type";
+var types = {
+  json: "application/json",
+  plain: "text/plain",
+  xml: "application/xml",
+  html: "text/html",
+  formData: "application/x-www-form-urlencoded"
+};
+function typeOf(headers) {
+  const row = headers.find((r) => enabled(r) && isType(r));
+  if (!row) return headers.some(isType) ? "noType" : "autoType";
+  const mime = row[1].split(";")[0].trim().toLowerCase();
+  if (mime.endsWith("+json")) return "json";
+  if (mime.endsWith("+xml") || mime === "text/xml") return "xml";
+  return Object.keys(types).find((k) => types[k] === mime) || "customType";
+}
+var quote = (s) => "'" + s.replaceAll("'", "'\\''") + "'";
+function encode(f) {
+  const lines = ["curl " + (f.follow ? "-L " : "") + "-X " + f.method + " " + quote(f.url)];
+  for (const [k, v] of f.headers.filter(enabled)) if (k || v) lines.push("-H " + quote(k + ": " + v));
+  if (typeOf(f.headers) === "noType" && (f.body || f.explicit)) lines.push("-H 'Content-Type:'");
+  if (f.body || f.explicit) lines.push("--data-raw " + quote(f.body));
+  return lines.join(" \\\n  ");
+}
+
+// src/shared/draft.js
+var toolName = "curvo_create_request";
+var invalid = () => {
+  throw Error(
+    "Invalid Curvo draft. Use an absolute HTTP(S) URL, supported method and example values only."
+  );
+};
+function prepareDraft(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) invalid();
+  const { url, method = "GET", headers = [], body, title = "" } = input;
+  if (typeof url !== "string" || url.length > 8192 || !methods.includes(method) || typeof title !== "string" || title.length > 80 || /[\r\n]/.test(title))
+    invalid();
+  if (!Array.isArray(headers) || headers.length > 64 || body !== void 0 && (typeof body !== "string" || body.includes("\0")))
+    invalid();
+  if (body !== void 0 && ["GET", "HEAD"].includes(method)) invalid();
+  let omitted = 0;
+  const rows = headers.map((row) => {
+    if (typeof row?.key !== "string" || typeof row.value !== "string" || !row.key.trim() || /[:\r\n]/.test(row.key) || /[\r\n\0]/.test(row.value))
+      invalid();
+    if (sensitive(row.key)) {
+      omitted++;
+      return [row.key.trim(), "<REPLACE_ME>"];
+    }
+    return [row.key.trim(), row.value];
+  });
+  const text = encode({ method, url, headers: rows, body, explicit: body === "" });
+  if (new TextEncoder().encode(text).length > 65536) invalid();
+  let parsed;
+  try {
+    parsed = parse(text);
+  } catch {
+    invalid();
+  }
+  for (const key of parsed.url.searchParams.keys()) if (sensitive(key)) invalid();
+  return {
+    text,
+    title: title.trim(),
+    method,
+    origin: parsed.url.origin,
+    path: parsed.url.pathname.split("/").map((s) => s.length > 24 || sensitive(s) || s.includes("@") ? "…" : s).join("/").slice(0, 96),
+    headerCount: rows.length,
+    hasBody: body !== void 0,
+    omitted
+  };
+}
+
+// src/host/draftTool.js
+var string = { type: "string" };
+var draftTool = {
+  name: toolName,
+  description: "Prepare one editable HTTP request card when the user asks for a Curvo draft. Never sends a request or opens a tab. The user clicks Open in Curvo to import. Arguments may persist in chat: only use example data, never credentials or private values.",
+  parameters: {
+    type: "object",
+    additionalProperties: false,
+    required: ["url"],
+    properties: {
+      url: {
+        type: "string",
+        description: "Absolute HTTP(S) URL including non-sensitive query parameters."
+      },
+      title: { type: "string", description: "Short tab title, at most 80 characters." },
+      method: { type: "string", enum: methods, default: "GET" },
+      headers: {
+        type: "array",
+        description: "Ordered header rows. Omit credentials; recognized sensitive values become placeholders.",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["key", "value"],
+          properties: { key: string, value: string }
+        }
+      },
+      body: { type: "string", description: "Raw sample body. Omit for GET and HEAD." }
+    }
+  },
+  async execute(args) {
+    const { method, origin, headerCount, hasBody, omitted } = prepareDraft(args);
+    return { status: "draft_ready", method, origin, headerCount, hasBody, omitted };
+  },
+  output: {
+    schema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["status", "method", "origin", "headerCount", "hasBody", "omitted"],
+      properties: {
+        status: { type: "string", const: "draft_ready" },
+        method: string,
+        origin: string,
+        headerCount: { type: "integer" },
+        hasBody: { type: "boolean" },
+        omitted: { type: "integer" }
+      }
+    },
+    render: (_, value) => [{ type: "text", text: JSON.stringify(value) }]
+  }
+};
+
 // src/host/index.js
-var inject = ["webServer", "credentials"];
+var inject = ["webServer", "credentials", "tools"];
 async function send(input, signal, blockedPort) {
   const { method, headers, body, follow, url, suppressType } = parse(input);
   if (blockedPort && url.port === blockedPort) fail("self");
@@ -231,6 +358,7 @@ async function vault(credentials, input) {
   return { headers: record.payload.headers };
 }
 function apply(ctx) {
+  if (ctx.tools) ctx.effect(() => ctx.tools.register(draftTool));
   ctx.effect(() => {
     const stop = new AbortController();
     const dispose = ctx.webServer.register({

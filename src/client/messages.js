@@ -1,4 +1,20 @@
 const messages = {
+  draftPreparing: ['Curvo · 正在准备草稿…', 'Curvo · Preparing draft…'],
+  draftInvalid: [
+    'Curvo · 草稿不可用，请检查地址、方法及参数。',
+    'Curvo · Draft unavailable. Check the URL, method and parameters.',
+  ],
+  draftName: ['请求草稿', 'Request draft'],
+  draftReady: ['草稿 · 未发送', 'Draft · Not sent'],
+  draftCopy: ['复制 cURL', 'Copy cURL'],
+  draftCopyFailed: [
+    '复制失败，请在 Curvo 中打开后复制。',
+    'Copy failed. Open in Curvo to copy instead.',
+  ],
+  draftOpen: ['在 Curvo 中打开', 'Open in Curvo'],
+  draftWait: ['正在恢复工作台，请稍后重试。', 'Workspace is loading. Try again shortly.'],
+  draftSidebar: ['已导入，请从侧栏打开 Curvo。', 'Imported. Open Curvo from the sidebar.'],
+  draftMasked: ['敏感头已替换为占位符', 'Sensitive headers replaced with placeholders'],
   inspectValue: ['复制值', 'Copy value'],
   inspectKey: ['复制字段名', 'Copy key'],
   inspectPair: ['复制键值对', 'Copy key-value pair'],

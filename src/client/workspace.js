@@ -246,6 +246,7 @@ export function createWorkspace({ local, transfer = vault, open = openTabStorage
       owner: !restore && ids.includes(anchor) ? anchor : null,
       entries: removed.map((x) => ({
         id: x.id,
+        draftId: x.draftId,
         pos: tabs.indexOf(x),
         title: x.title,
         tab: x.tab,
@@ -297,6 +298,7 @@ export function createWorkspace({ local, transfer = vault, open = openTabStorage
     let selected, restoredOwner
     for (const item of undo.entries) {
       const entry = make({ title: item.title, tab: item.tab, view: item.view })
+      entry.draftId = item.draftId
       entry.ui = item.ui
       tabs.splice(item.pos, 0, entry)
       entry.store.restoreSnapshot(item.state)
@@ -539,6 +541,17 @@ export function createWorkspace({ local, transfer = vault, open = openTabStorage
     },
     select,
     add,
+    openDraft(draftId, draft) {
+      if (disposed || loading || migrating) return 'draftWait'
+      const existing = tabs.find((x) => x.draftId === draftId)
+      if (existing) return select(existing.id)
+      if (tabs.length >= 10) return 'rtLimit'
+      const tab = make({ title: draft.title })
+      tab.draftId = draftId
+      tab.store.edit(draft.text)
+      tabs.push(tab)
+      select(tab.id)
+    },
     close,
     reopen,
     clearLocal,

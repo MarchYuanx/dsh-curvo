@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { menuBounds } from '../src/client/layout.js'
 import { methods } from '../src/client/../shared/curl.js'
-const source = readFileSync(new URL('../src/client/main.css', import.meta.url), 'utf8')
+const source = readFileSync(new URL('../src/client/verbs.css', import.meta.url), 'utf8')
   .replace(/\s/g, '')
   .replace(/[\x22']/g, '')
 

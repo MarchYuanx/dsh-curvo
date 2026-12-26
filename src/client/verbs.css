@@ -1,0 +1,24 @@
+:is(.apd, .curvo-draft) [data-verb='GET'] {
+  --verb: #137951;
+}
+:is(.apd, .curvo-draft) [data-verb='POST'] {
+  --verb: #a35f05;
+}
+:is(.apd, .curvo-draft) [data-verb='PUT'] {
+  --verb: #225fc4;
+}
+:is(.apd, .curvo-draft) [data-verb='PATCH'] {
+  --verb: #8252b9;
+}
+:is(.apd, .curvo-draft) [data-verb='DELETE'] {
+  --verb: #c13242;
+}
+:is(.apd, .curvo-draft) [data-verb='HEAD'] {
+  --verb: #087780;
+}
+:is(.apd, .curvo-draft) [data-verb='OPTIONS'] {
+  --verb: #a33877;
+}
+:is(.apd, .curvo-draft)[data-scheme='dark'] [data-verb] {
+  color: color-mix(in srgb, var(--verb) 46%, var(--dsw-alias-label-primary));
+}

@@ -7,7 +7,7 @@ import { messages } from '../src/client/messages.js'
 
 test('packaged host preserves the shared parser contract', () => {
   assert.equal(typeof apply, 'function')
-  assert.deepEqual(inject, ['webServer', 'credentials'])
+  assert.deepEqual(inject, ['webServer', 'credentials', 'tools'])
   for (const flags of [
     '',
     '-L -I',

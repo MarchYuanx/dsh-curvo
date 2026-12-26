@@ -1096,30 +1096,6 @@
   letter-spacing: 0.025em;
   color: var(--verb);
 }
-.apd [data-verb='GET'] {
-  --verb: #137951;
-}
-.apd [data-verb='POST'] {
-  --verb: #a35f05;
-}
-.apd [data-verb='PUT'] {
-  --verb: #225fc4;
-}
-.apd [data-verb='PATCH'] {
-  --verb: #8252b9;
-}
-.apd [data-verb='DELETE'] {
-  --verb: #c13242;
-}
-.apd [data-verb='HEAD'] {
-  --verb: #087780;
-}
-.apd [data-verb='OPTIONS'] {
-  --verb: #a33877;
-}
-.apd[data-scheme='dark'] [data-verb] {
-  color: color-mix(in srgb, var(--verb) 46%, var(--ink));
-}
 @container (max-width:620px) {
   .apd .method-picker {
     width: 93px;

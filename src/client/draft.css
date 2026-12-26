@@ -1,0 +1,73 @@
+.curvo-draft {
+  box-sizing: border-box;
+  width: min(100%, 480px);
+  margin: 6px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font: 13px/1.5 system-ui;
+  overflow-wrap: anywhere;
+}
+.curvo-draft :is(.cd-head, .cd-name, .cd-actions) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.curvo-draft .cd-head {
+  font-weight: 600;
+}
+.curvo-draft :is(small, .cd-head span) {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary);
+}
+.curvo-draft .cd-head span {
+  margin-left: auto;
+}
+.curvo-draft .cd-name {
+  margin: 12px 0 3px;
+}
+.curvo-draft .cd-name [data-verb] {
+  font:
+    650 12px/1.5 ui-monospace,
+    monospace;
+  letter-spacing: 0.025em;
+  color: var(--verb);
+}
+.curvo-draft .cd-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.curvo-draft .cd-done {
+  color: var(--dsw-alias-state-success-primary);
+}
+.curvo-draft .cd-origin {
+  font:
+    12px/1.6 ui-monospace,
+    monospace;
+  margin-bottom: 5px;
+}
+.curvo-draft .cd-actions {
+  justify-content: space-between;
+  margin-top: 12px;
+}
+.curvo-draft button {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  padding: 6px 10px;
+}
+.curvo-draft button:last-child {
+  color: var(--dsw-alias-bg-base);
+  background: var(--dsw-alias-label-primary);
+}
+.curvo-draft button:hover {
+  opacity: 0.78;
+}

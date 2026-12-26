@@ -4,9 +4,10 @@ import { Icon } from './controls.js'
 import { messages } from './messages.js'
 import { createWorkspace } from './workspace.js'
 import { tabMessages } from './tabMessages.js'
+import { DraftTail } from './DraftCard.js'
 const id = 'curvo'
 export default {
-  inject: ['slots', 'locale'],
+  inject: ['slots', 'locale', 'layout'],
   apply(ctx) {
     for (const [i, lang] of ['zh', 'en'].entries())
       ctx.effect(() =>
@@ -25,6 +26,12 @@ export default {
         workspace.dispose()
       }
     })
+    ctx.slots.inject('conversation.chat.turnTail', () =>
+      ctx.slots.register(
+        { name: 'conversation.chat.turnTail', id: 'curvo-drafts', order: 30 },
+        (props) => h(DraftTail, { ...props, ctx, t, workspace }),
+      ),
+    )
     ctx.slots.inject('sidebar.panellist', () =>
       ctx.slots.register({ name: 'sidebar.panellist', id, order: 29, label: () => t('title') }, Icon),
     )

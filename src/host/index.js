@@ -1,7 +1,8 @@
 import { parse, fail } from '../shared/curl.js'
 import { timeoutSeconds } from '../shared/timeout.js'
+import { draftTool } from './draftTool.js'
 export { parse }
-export const inject = ['webServer', 'credentials']
+export const inject = ['webServer', 'credentials', 'tools']
 export async function send(input, signal, blockedPort) {
   const { method, headers, body, follow, url, suppressType } = parse(input)
   if (blockedPort && url.port === blockedPort) fail('self')
@@ -90,6 +91,7 @@ async function vault(credentials, input) {
 }
 
 export function apply(ctx) {
+  if (ctx.tools) ctx.effect(() => ctx.tools.register(draftTool))
   ctx.effect(() => {
     const stop = new AbortController()
     const dispose = ctx.webServer.register({

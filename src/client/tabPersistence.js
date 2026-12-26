@@ -7,11 +7,17 @@ const INDEX = 'index'
 function copyIndex(index) {
   if (!index || !Array.isArray(index.tabs) || !index.tabs.length) return null
   const ids = new Set()
-  const tabs = index.tabs.map(({ id, title, tab, view }) => {
+  const tabs = index.tabs.map(({ id, title, tab, view, draftId }) => {
     if (typeof id !== 'string' || !id || ids.has(id)) throw Error('Invalid Curvo tab ID')
     ids.add(id)
     // Never serialize a workspace object or its runtime-only editor state.
-    return { id, title, tab, view }
+    return {
+      id,
+      title,
+      tab,
+      view,
+      ...(typeof draftId === 'string' && /^[a-f0-9]{64}$/.test(draftId) ? { draftId } : {}),
+    }
   })
   return { tabs, active: ids.has(index.active) ? index.active : tabs[0].id }
 }

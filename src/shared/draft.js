@@ -2,6 +2,15 @@ import { methods, parse } from './curl.js'
 import { encode, sensitive } from '../client/request.js'
 
 export const toolName = 'curvo_create_request'
+export const placeholder = '<REPLACE_ME>'
+export function missingCredential([key, value, enabled]) {
+  return enabled !== false && sensitive(key) && value.includes(placeholder)
+}
+export async function cardKey(sessionId, callId) {
+  const bytes = new TextEncoder().encode(JSON.stringify([sessionId, callId]))
+  const digest = await crypto.subtle.digest('SHA-256', bytes)
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
+}
 export function completedDrafts(rows) {
   const cards = new Map()
   function visit(block) {
@@ -54,7 +63,7 @@ export function prepareDraft(input) {
       invalid()
     if (sensitive(row.key)) {
       omitted++
-      return [row.key.trim(), '<REPLACE_ME>']
+      return [row.key.trim(), placeholder]
     }
     return [row.key.trim(), row.value]
   })

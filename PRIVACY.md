@@ -1,6 +1,6 @@
 # Curvo privacy notes · 隐私说明
 
-[English](#english) · [简体中文](#简体中文) · `1.2.0`
+[English](#english) · [简体中文](#简体中文) · `1.3.0`
 
 ## English
 
@@ -12,7 +12,8 @@ Opting into tab restoration moves history to IndexedDB and stores the active tab
 
 - Curvo parses pasted text locally. Pasting and editing do not contact the destination. **Send** or the send shortcut passes the request to the local Harness host, which contacts the specified server. The built-in example contacts `jsonplaceholder.typicode.com` only if sent.
 - The destination receives the request, including enabled headers and body. With `-L`, Curvo follows up to five same-origin redirects. Cancelling cannot retract data already sent.
-- Curvo does not forward requests to a developer-operated proxy, analytics service or AI model. DeepSeek Harness, the operating system and the destination have their own data-handling policies. Pasting a request into a chat is separate from using Curvo.
+- Curvo does not automatically send requests or responses to an AI model. Agent draft arguments can remain in Harness chat history: use sample data only. Opening a card imports a draft, not a network request. With tab restoration and request saving on, a digest of the session and call identifiers links the saved tab to its card.
+- **Add to chat** inserts the previewed title and content into the selected Harness draft, without submitting it. The title can include a method, tab name, shortened path and JSON Path. Sensitive-path detection is heuristic; review the title and content before adding. Harness may retain drafts and messages independently. Clearing Curvo does not erase them.
 
 ### What stays on this device
 
@@ -46,7 +47,8 @@ For questions, [open an issue](https://github.com/MarchYuanx/dsh-curvo/issues) w
 
 - Curvo 在本机解析粘贴的文本。粘贴和编辑不会访问目标接口。点击 **发送** 或使用发送快捷键后，本机 Harness 会向指定服务器发出请求。内置示例只有在发送时才会访问 `jsonplaceholder.typicode.com`。
 - 目标服务器会收到请求，包括启用的请求头和正文。使用 `-L` 时最多跟随 5 次同源重定向。取消操作无法撤回已经发出的数据。
-- Curvo 不会将请求转发给开发者运营的代理、统计服务或 AI 模型。DeepSeek Harness、操作系统和目标服务各自有独立的数据处理规则。在聊天框中粘贴请求与在 Curvo 中操作是两件不同的事。
+- Curvo 不会自动将请求或响应发给 AI。Agent 草稿参数可能留在 Harness 会话记录中，请只使用示例数据。打开卡片只导入草稿，不会发送请求。开启标签恢复和请求保存时，会保存会话与调用标识的摘要，用来定位原标签页。
+- **添加到会话** 将预览中的标题和内容插入目标聊天草稿，不自动发送。标题可能含请求方法、标签名、短路径和 JSON Path。敏感路径识别并非万无一失，请核对标题和正文。Harness 可能单独保存草稿及消息；清除 Curvo 数据不会删除这些内容。
 
 ### 本机保留的内容
 

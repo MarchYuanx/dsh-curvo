@@ -190,6 +190,10 @@ function encode(f) {
 
 // src/shared/draft.js
 var toolName = "curvo_create_request";
+var placeholder = "<REPLACE_ME>";
+function missingCredential([key, value, enabled2]) {
+  return enabled2 !== false && sensitive(key) && value.includes(placeholder);
+}
 var invalid = () => {
   throw Error(
     "Invalid Curvo draft. Use an absolute HTTP(S) URL, supported method and example values only."
@@ -209,7 +213,7 @@ function prepareDraft(input) {
       invalid();
     if (sensitive(row.key)) {
       omitted++;
-      return [row.key.trim(), "<REPLACE_ME>"];
+      return [row.key.trim(), placeholder];
     }
     return [row.key.trim(), row.value];
   });
@@ -288,7 +292,8 @@ var draftTool = {
 // src/host/index.js
 var inject = ["webServer", "credentials", "tools"];
 async function send(input, signal, blockedPort) {
-  const { method, headers, body, follow, url, suppressType } = parse(input);
+  const { method, headers, body, follow, url, suppressType, headerRows } = parse(input);
+  if (headerRows.some(missingCredential)) fail("missingCredential");
   if (blockedPort && url.port === blockedPort) fail("self");
   const start = performance.now();
   let target = url, response, opts = {

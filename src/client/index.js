@@ -7,7 +7,7 @@ import { tabMessages } from './tabMessages.js'
 import { DraftTail } from './DraftCard.js'
 const id = 'curvo'
 export default {
-  inject: ['slots', 'locale', 'layout'],
+  inject: ['slots', 'locale', 'layout', 'uiSession'],
   apply(ctx) {
     for (const [i, lang] of ['zh', 'en'].entries())
       ctx.effect(() =>

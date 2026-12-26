@@ -808,7 +808,43 @@
 .apd section textarea:focus {
   box-shadow: none;
 }
-.apd .panes section:has(> textarea:focus) {
+.apd .body-editor {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.apd .body-editor :is(textarea, pre.code) {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  height: 100%;
+  border: 0;
+  font-variant-ligatures: none;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  tab-size: 4;
+}
+.apd .body-editor pre.code {
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+@media (forced-colors: none) {
+  .apd .body-editor.painted textarea {
+    background: transparent;
+    color: transparent;
+    caret-color: var(--ink);
+  }
+  .apd .body-editor.painted textarea::selection {
+    color: transparent;
+  }
+}
+@media (forced-colors: active) {
+  .apd .body-editor pre {
+    display: none;
+  }
+}
+.apd .panes section:has(> textarea:focus, > .body-editor textarea:focus) {
   border-color: color-mix(in srgb, var(--focus) 75%, var(--line));
   box-shadow: 0 0 0 2px var(--halo);
 }

@@ -14,9 +14,9 @@
 
 Curvo 是一款在 **DeepSeek Harness** 侧栏里使用的轻量级 API 调试工具。把浏览器复制的 cURL 粘贴进来，就能修改请求头和查询参数、发送请求、查看 JSON 响应，不用切换应用。
 
-![Curvo JSON Inspector](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.2.0/docs/screenshots/json.png)
+**Agent Bridge** 让你在对话里准备请求，再把响应作为引用带回对话。什么时候发送请求、分享哪些数据，都由你决定。
 
-**JSON Inspector** — 在格式化 JSON 中悬停可复制值，右键可复制字段名、键值对或 JSON Path。折叠的对象和数组也会完整复制，数字保留原始精度与格式。方向键切换或折叠字段，Enter 复制，Shift+F10 打开菜单。
+![DeepSeek Harness 中的 Curvo Agent Bridge](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.3.0/docs/screenshots/agent-send.png)
 
 **正在编辑的请求和上一次收到的响应彼此独立。** 你可以一边查看返回数据，一边取消勾选某个参数、修改请求体，甚至粘贴另一条 cURL。编辑不会自动发送请求，也不会清掉上一次的响应。
 
@@ -30,7 +30,7 @@ Curvo 是一款在 **DeepSeek Harness** 侧栏里使用的轻量级 API 调试�
 dsh-plugin-curvo
 ```
 
-如需指定首个正式版本，输入 `dsh-plugin-curvo@1.0.0`。安装后从侧栏打开 **Curvo**。仅在项目目录中运行 `npm install` 不会将插件注册到 Harness。
+如需指定此版本，输入 `dsh-plugin-curvo@1.3.0`。安装后从侧栏打开 **Curvo**。仅在项目目录中运行 `npm install` 不会将插件注册到 Harness。
 
 ### 从本地目录安装
 
@@ -47,9 +47,21 @@ dsh-plugin-curvo
 
 仓库包含已构建的插件，使用时无需安装开发依赖。本地安装会链接到这个目录，安装后请保留原目录。
 
-## 试发一条请求
+## Agent Bridge
 
-![Curvo 主界面：GET 请求](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.2.0/docs/screenshots/get.png)
+**从会话到 Curvo。** 试着对 Agent 说：「帮我在 Curvo 准备一个 GET 请求，地址是 `https://jsonplaceholder.typicode.com/posts?userId=1`。」点击卡片中的 **在 Curvo 中打开** 编辑草稿，也可以直接 **复制 cURL**。再次打开关联的卡片不会覆盖已有编辑。确认地址、填写或停用包含 `<REPLACE_ME>` 的请求头后，再点击 **发送**。
+
+**从 Curvo 回到会话。** 点击响应工具栏中的 **添加到会话** 分享完整正文，或在格式化 JSON 中右键选择单个节点。核对标题、内容和目标会话后，点击 **添加引用**。
+
+![在 Curvo 中预览将要添加的引用](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.3.0/docs/screenshots/add-chat.png)
+
+引用只会进入聊天草稿，不会自动发送。你可以继续添加多份引用，再提问：「帮我把这个对象转换为 Swift Codable 模型。」
+
+![Curvo 与 Agent 的会话交互](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.3.0/docs/screenshots/agent-receive.png)
+
+> 聊天中请使用示例数据，工具参数可能保留在会话记录中。添加前请检查名称、路径和正文中的隐私信息。单条引用上限为 64 KiB，超限时请选择更小的节点。详见[隐私说明](./PRIVACY.md)。
+
+## 试发一条请求
 
 把下面这条命令粘贴到 URL 输入框或 **cURL** 标签页。它会读取 JSONPlaceholder 上的一条公开示例文章，不需要账号或密钥。
 
@@ -68,6 +80,10 @@ curl 'https://jsonplaceholder.typicode.com/posts/1' \
 
 ## 常用操作
 
+**JSON Inspector** — 在格式化 JSON 中悬停可复制值，右键可复制字段名、键值对或 JSON Path。折叠的对象和数组也会完整复制，数字保留原始精度与格式。方向键切换或折叠字段，Enter 复制，Shift+F10 打开菜单。
+
+![Curvo JSON Inspector](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.3.0/docs/screenshots/json.png)
+
 | 想做什么 | 如何操作 |
 | --- | --- |
 | 修改请求 | 支持 `GET`、`POST`、`PUT`、`PATCH`、`DELETE`、`HEAD` 和 `OPTIONS`。直接编辑 URL，或在 **查询参数**、**请求头** 表格中增删字段。取消勾选即可暂时排除该行，无需删除。 |
@@ -78,7 +94,7 @@ curl 'https://jsonplaceholder.typicode.com/posts/1' \
 
 导入的系统托管请求头默认折叠，点击「已隐藏 N 项」可查看。拖动分隔条后自动记住布局比例，双击恢复默认。
 
-![在 Curvo 中编辑 POST 请求](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.2.0/docs/screenshots/post.png)
+![在 Curvo 中编辑 POST 请求](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.3.0/docs/screenshots/post.png)
 
 ### 快捷键
 
@@ -92,7 +108,7 @@ curl 'https://jsonplaceholder.typicode.com/posts/1' \
 ## 本地数据与隐私
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.2.0/docs/screenshots/settings.png" width="680" alt="Curvo 设置：请求设置、本地存储和隐私保护">
+  <img src="https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.3.0/docs/screenshots/settings.png" width="680" alt="Curvo 设置：请求设置、本地存储和隐私保护">
 </p>
 
 请求由本机的 Harness 发送到你指定的地址。Curvo 只解析 cURL 中的请求信息，不执行 Shell 命令，也不读取命令中引用的本地文件。

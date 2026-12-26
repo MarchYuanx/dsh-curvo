@@ -1,0 +1,118 @@
+.apd .curvo-share {
+  width: min(488px, calc(100vw - 28px));
+  max-height: 85dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(16px, 4vw, 22px);
+}
+.apd .curvo-share[open] {
+  display: flex;
+  flex-direction: column;
+}
+.apd .curvo-share header {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 9px;
+  font-size: 16px;
+}
+.apd .curvo-share header > svg {
+  color: var(--blue);
+}
+.apd .curvo-share header strong {
+  font-weight: 600;
+}
+.apd .curvo-share button.share-close {
+  display: grid;
+  place-items: center;
+  margin: 0 -5px 0 auto;
+  min-width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--dim);
+}
+.apd .curvo-share button.share-close:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--chosen);
+}
+.apd .curvo-share p {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+.apd .curvo-share .share-session {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0 14px;
+  align-items: baseline;
+}
+.apd .share-session span {
+  flex: none;
+}
+.apd .share-session b {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  max-height: 4.5em;
+  overflow: auto;
+}
+.apd .curvo-share .share-preview {
+  min-height: 94px;
+  max-height: 42dvh;
+  border-radius: 10px;
+  background: var(--paper);
+}
+.apd .share-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 13px;
+  font-size: 12px;
+  background: color-mix(in srgb, var(--ink) 4%, var(--paper));
+  border-bottom: 1px solid var(--line);
+}
+.apd .share-meta [data-verb] {
+  font-size: 11px;
+}
+.apd .share-meta .share-origin {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+.apd .share-preview .share-path {
+  display: block;
+  flex: none;
+  color: var(--dim);
+  padding: 8px 14px 0;
+  font: 12px/1.5 var(--mono);
+  overflow: auto;
+  max-height: 4.5em;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.apd .share-meta small {
+  margin-left: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.apd .curvo-share pre.code {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 6px 14px 12px;
+  font: 12px/1.65 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.apd .curvo-share p.warn {
+  color: var(--dsw-alias-state-warn-primary);
+}
+.apd .curvo-share p.bad {
+  color: var(--dsw-alias-state-error-primary);
+}
+.apd .curvo-share > div {
+  margin-top: 18px;
+  flex-wrap: wrap;
+}

@@ -101,6 +101,20 @@ test('index and isolated tab records survive re-opening without rewriting large 
   assert.equal(restored.forTab('other').getItem('draft'), 'second')
   await restored.dispose()
 })
+test('tab index persists only opaque card digests, never raw conversation ids', async () => {
+  const { open } = fixture(),
+    db = await open(),
+    state = index()
+  state.tabs[0].draftId = 'b'.repeat(64)
+  state.tabs[1].draftId = '["example-session","call"]'
+  db.setIndex(state)
+  await db.dispose()
+  const next = await open()
+  const saved = next.getIndex()
+  assert.equal(saved.tabs[0].draftId, state.tabs[0].draftId)
+  assert(!saved.tabs[1].draftId)
+  await next.dispose()
+})
 test('remove and clear prevent delayed writes by stale tab adapters', async () => {
   const { open } = fixture(),
     db = await open()

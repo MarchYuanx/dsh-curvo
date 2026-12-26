@@ -14,6 +14,7 @@ import {
 import { exportStem } from './download.js'
 import { format } from './json.js'
 import { isManaged } from '../shared/curl.js'
+import { placeholder } from '../shared/draft.js'
 import { DEFAULT_TIMEOUT, timeoutSeconds, validTimeout } from '../shared/timeout.js'
 async function vault(action, ref, headers, tabId = 'primary') {
   const r = await fetch('/curvo/send', {
@@ -25,7 +26,7 @@ async function vault(action, ref, headers, tabId = 'primary') {
   if (!r.ok) throw Error('storage')
   return r.json()
 }
-function latest(storage, transfer = vault, canPersist = () => true) {
+function latest(storage, transfer = vault, canPersist = () => true, onClear = () => {}) {
   const key = 'dsh.curvo.request.v2',
     responseKey = 'dsh.curvo.response.v2',
     previous = 'dsh.curvo.latest.v1',
@@ -106,10 +107,12 @@ function latest(storage, transfer = vault, canPersist = () => true) {
       }
       return
     }
-    const hidden = keep ? f.headers.filter((row) => enabled(row) && sensitive(row[0])) : []
+    // Keep the literal marker, never an actual header value, in ordinary draft storage.
+    const privateRow = ([key, value]) => sensitive(key) && value !== placeholder
+    const hidden = keep ? f.headers.filter((row) => enabled(row) && privateRow(row)) : []
     const clean =
       keep && hidden.length
-        ? encode({ ...f, headers: f.headers.filter(([k]) => !sensitive(k)) })
+        ? encode({ ...f, headers: f.headers.filter((row) => !privateRow(row)) })
         : keep
           ? text
           : ''
@@ -117,11 +120,11 @@ function latest(storage, transfer = vault, canPersist = () => true) {
     const record = { text: clean, ref: nextRef, excluded: !!hidden.length && !nextRef }
     if (nextRef)
       record.secretPositions = f.headers
-        .filter((row) => enabled(row) || !sensitive(row[0]))
-        .flatMap(([name], i) => (sensitive(name) ? [i] : []))
+        .filter((row) => enabled(row) || !privateRow(row))
+        .flatMap((row, i) => (privateRow(row) ? [i] : []))
     if (keep) {
       record.offQuery = inactiveRows(f.query)
-      record.offHeaders = inactiveRows(f.headers.filter(([k]) => !sensitive(k)))
+      record.offHeaders = inactiveRows(f.headers.filter((row) => !privateRow(row)))
     }
     state.excluded = record.excluded
     if (ref && !nextRef) sync('clear', ref)
@@ -317,7 +320,9 @@ function latest(storage, transfer = vault, canPersist = () => true) {
     },
     edit,
     clear() {
-      if (!pending) save('', null, '', false, null, true)
+      if (pending) return
+      onClear()
+      save('', null, '', false, null, true)
     },
     toggleRows(form, name, on, index) {
       const rows = form[name].map((row, i) => {

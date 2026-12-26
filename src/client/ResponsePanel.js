@@ -2,6 +2,7 @@ import { createElement as h, useLayoutEffect, useRef } from 'react'
 import { byteSize } from './download.js'
 import { JsonView } from './JsonView.js'
 function ResponsePanel({
+  share,
   t,
   result,
   previousResponse,
@@ -113,12 +114,18 @@ function ResponsePanel({
           ),
         { disabled: !content },
       ),
+      active !== 'headers' &&
+        button('share', () => share({ text: content, json: spec.ext === 'json' }), {
+          disabled: busy || !content?.trim() || !!spec.blocked,
+        }),
     )
   const body = result
     ? h(
         'div',
         { className: 'response-content', inert: busy ? true : undefined },
-        active === 'pretty' ? h(JsonView, { pretty, t, wrap, toolbar, ui, copy, busy }) : toolbar(),
+        active === 'pretty'
+          ? h(JsonView, { pretty, t, wrap, toolbar, ui, copy, busy, share: spec.blocked ? null : share })
+          : toolbar(),
         result.truncated && active === 'raw' && h('div', { className: 'alert warn' }, t('truncated')),
         active !== 'pretty' &&
           h(

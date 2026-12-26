@@ -13,6 +13,7 @@ import { action, glyphs } from './controls.js'
 import { Menu, symbol } from './RequestTabs.js'
 import { copyText, inspectRow } from './inspector.js'
 import { fieldRows } from './navigation.js'
+import { nodeContent } from './share.js'
 
 function RowCopy({ model, i, copy, t, openMenu, active, navigate }) {
   const [done, setDone] = useState(false)
@@ -69,7 +70,7 @@ function highlight(line, ranges = []) {
     return kind ? h('span', { className: 'tok-' + kind, key: i }, parts) : parts
   })
 }
-function JsonView({ pretty, t, wrap, toolbar, ui, copy, busy }) {
+function JsonView({ pretty, t, wrap, toolbar, ui, copy, busy, share }) {
   const model = useMemo(() => indexJson(pretty), [pretty])
   const [menu, setMenu] = useState(null)
   useLayoutEffect(() => {
@@ -117,6 +118,22 @@ function JsonView({ pretty, t, wrap, toolbar, ui, copy, busy }) {
           t('inspect' + kind),
         ),
       ),
+      share &&
+        h(
+          'button',
+          {
+            type: 'button',
+            role: 'menuitem',
+            tabIndex: -1,
+            className: 'rt-separate',
+            onClick: () => {
+              closeMenu(true)
+              share(nodeContent(model, menu.i))
+            },
+          },
+          symbol(glyphs.share, 15),
+          t('share'),
+        ),
     )
   }
   const initial = useRef(ui?.json).current

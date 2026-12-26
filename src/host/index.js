@@ -1,10 +1,12 @@
 import { parse, fail } from '../shared/curl.js'
 import { timeoutSeconds } from '../shared/timeout.js'
 import { draftTool } from './draftTool.js'
+import { missingCredential } from '../shared/draft.js'
 export { parse }
 export const inject = ['webServer', 'credentials', 'tools']
 export async function send(input, signal, blockedPort) {
-  const { method, headers, body, follow, url, suppressType } = parse(input)
+  const { method, headers, body, follow, url, suppressType, headerRows } = parse(input)
+  if (headerRows.some(missingCredential)) fail('missingCredential')
   if (blockedPort && url.port === blockedPort) fail('self')
   const start = performance.now()
   let target = url,

@@ -21,6 +21,7 @@ function Icon({ size = 18, stroke = 'var(--dsw-alias-label-primary)' }) {
 const glyphs = {
   download: 'M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
   started: 'M5 12l4 4L19 6',
+  share: 'M19 3H5a2 2 0 0 0-2 2v16l5-4h11a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2ZM9 10h6m-3-3v6',
   reset: 'M3 5v6h6M3.5 10a8.5 8.5 0 1 1 1.8 7',
   findJson: 'M19 10.5a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM16 16l5 5',
   findPrev: 'M6 15l6-6 6 6',
@@ -40,6 +41,7 @@ const glyphs = {
   format: 'M4 5h16M9 10h11M9 15h8M4 20h16M3 9l3 3-3 3',
 }
 const compact = new Set([
+  'share',
   'download',
   'started',
   'settings',

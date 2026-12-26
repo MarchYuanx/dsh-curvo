@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.0 · Agent Bridge
+
+**From chat to API. From JSON to insight.**
+
+- Prepare an editable request with `curvo_create_request`. Open the card in Curvo or copy cURL. The agent never sends the request.
+- Add a response body or a JSON node to the current chat as a native quote. Preview the exact title and content before adding it. Only you submit the message.
+- Highlight JSON request bodies, keep edits when reopening linked drafts, block unresolved credential placeholders and omit suspected private paths from quote titles.
+
+- 让 Agent 准备请求草稿，从卡片打开 Curvo 或复制 cURL。请求仍由用户手动发送。
+- 将响应正文或指定 JSON 节点作为原生引用添加到当前会话。先预览标题和内容，再添加到草稿，不自动发送消息。
+- 请求体支持 JSON 高亮。重复打开关联卡片时保留编辑，发送前拦截未填写的凭证占位符，引用标题自动省略疑似敏感路径。
+
 ## 1.2.0 · JSON Inspector
 
 **Inspect deeper. Copy faster.**

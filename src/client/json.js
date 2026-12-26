@@ -59,7 +59,7 @@ function jsonTokens(line) {
     if (i % 2 === 0) return [null, v]
     const kind =
       v[0] === '"'
-        ? parts[i + 1]?.startsWith(':')
+        ? /^\s*:/.test(parts[i + 1])
           ? 'key'
           : 'str'
         : v === 'null'

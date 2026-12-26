@@ -25,10 +25,10 @@ __export(index_exports, {
   default: () => index_default
 });
 module.exports = __toCommonJS(index_exports);
-var import_react12 = require("react");
+var import_react13 = require("react");
 
 // src/client/Panel.js
-var import_react10 = require("react");
+var import_react11 = require("react");
 
 // src/client/controls.js
 var import_react = require("react");
@@ -54,6 +54,7 @@ function Icon({ size = 18, stroke = "var(--dsw-alias-label-primary)" }) {
 var glyphs = {
   download: "M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4",
   started: "M5 12l4 4L19 6",
+  share: "M19 3H5a2 2 0 0 0-2 2v16l5-4h11a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2ZM9 10h6m-3-3v6",
   reset: "M3 5v6h6M3.5 10a8.5 8.5 0 1 1 1.8 7",
   findJson: "M19 10.5a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM16 16l5 5",
   findPrev: "M6 15l6-6 6 6",
@@ -72,6 +73,7 @@ var glyphs = {
   format: "M4 5h16M9 10h11M9 15h8M4 20h16M3 9l3 3-3 3"
 };
 var compact = /* @__PURE__ */ new Set([
+  "share",
   "download",
   "started",
   "settings",
@@ -432,7 +434,7 @@ function jsonTokens(line) {
   const parts = line.split(/("(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null)/g);
   return parts.map((v, i) => {
     if (i % 2 === 0) return [null, v];
-    const kind = v[0] === '"' ? parts[i + 1]?.startsWith(":") ? "key" : "str" : v === "null" ? "null" : /^(true|false)$/.test(v) ? "bool" : "num";
+    const kind = v[0] === '"' ? /^\s*:/.test(parts[i + 1]) ? "key" : "str" : v === "null" ? "null" : /^(true|false)$/.test(v) ? "bool" : "num";
     return [kind, v];
   });
 }
@@ -828,7 +830,7 @@ function timeoutSeconds(value) {
 }
 
 // src/client/main.css
-var main_default = ".apd .response-panel {\n  position: relative;\n}\n.apd .curvo-toast {\n  position: absolute;\n  right: 14px;\n  bottom: 14px;\n  z-index: 3;\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  width: max-content;\n  max-width: min(380px, calc(100% - 28px));\n  padding: 10px 15px 10px 11px;\n  border-radius: 12px;\n  border: 1px solid var(--line);\n  background: var(--dsw-alias-bg-overlay);\n  box-shadow:\n    0 2px 5px color-mix(in srgb, var(--ink) 5%, transparent),\n    0 8px 24px color-mix(in srgb, var(--ink) 10%, transparent);\n  pointer-events: none;\n}\n.apd .curvo-toast svg {\n  flex: none;\n  box-sizing: content-box;\n  padding: 5px;\n  border-radius: 50%;\n  background: color-mix(in srgb, currentColor 12%, transparent);\n}\n.apd .curvo-toast div {\n  min-width: 0;\n  color: var(--ink);\n  font-size: 13px;\n  font-weight: 500;\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n.apd .curvo-toast small {\n  display: block;\n  overflow: hidden;\n  white-space: nowrap;\n  text-overflow: ellipsis;\n  margin-top: 3px;\n  font-weight: 400;\n  font-variant-numeric: tabular-nums;\n}\n@keyframes curvo-notice {\n  from {\n    opacity: 0;\n    transform: translateY(5px);\n  }\n  to {\n    opacity: 1;\n    transform: translateY(0);\n  }\n}\n@media (prefers-reduced-motion: no-preference) {\n  .apd .curvo-toast {\n    animation: curvo-notice 150ms ease-out;\n  }\n}\n.apd .json-viewport {\n  position: relative;\n  display: flex;\n  flex: 1;\n  min-height: 0;\n  min-width: 0;\n}\n.apd .json-find {\n  position: absolute;\n  top: 10px;\n  right: 12px;\n  z-index: 2;\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) 94px repeat(3, 30px);\n  align-items: center;\n  gap: 2px;\n  width: 408px;\n  max-width: calc(100% - 24px);\n  padding: 6px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 10px;\n  background: var(--dsw-alias-bg-overlay);\n  --lift: 0 4px 16px color-mix(in srgb, var(--ink) 10%, transparent);\n  box-shadow: var(--lift);\n  transition:\n    border-color var(--ease),\n    box-shadow var(--ease);\n}\n.apd .json-find:focus-within {\n  border-color: var(--focus);\n  box-shadow:\n    0 0 0 3px var(--halo),\n    var(--lift);\n}\n.apd .json-find {\n  background: var(--dsw-alias-bg-layer-2);\n}\n.apd .json-find input {\n  width: 100%;\n  min-width: 0;\n  height: 30px;\n  padding: 5px 10px;\n  font: 13px/1.5 var(--mono);\n  background: var(--dsw-alias-bg-base);\n  border: 0;\n  border-radius: 6px;\n}\n.apd[data-scheme='light'] .json-find input {\n  background: white;\n}\n.apd .json-find input:focus {\n  outline: none;\n  box-shadow: none;\n}\n.apd .json-find small {\n  font: 11px var(--mono);\n  text-align: center;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  border-right: 1px solid var(--line);\n  line-height: 20px;\n}\n.apd .tree mark {\n  color: inherit;\n  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 32%, transparent);\n  border-radius: 2px;\n}\n.apd .tree mark.current {\n  color: var(--dsw-alias-bg-base);\n  background: var(--blue);\n  outline: 1px solid var(--blue);\n}\n@container (max-width:390px) {\n  .apd .json-find {\n    grid-template-columns: minmax(0, 1fr) 70px repeat(3, 26px);\n    right: 5px;\n    max-width: calc(100% - 10px);\n  }\n  .apd .json-find button.apd-icon {\n    width: 26px;\n  }\n}\n.apd {\n  --line: var(--dsw-alias-border-l1);\n  --soft: var(--dsw-alias-bg-layer-1);\n  --ink: var(--dsw-alias-label-primary);\n  --dim: var(--dsw-alias-label-secondary);\n  --blue: var(--dsw-alias-brand-primary);\n  --mono: ui-monospace, Menlo, monospace;\n  color: var(--ink);\n  background: var(--dsw-alias-bg-base);\n  height: 100%;\n  width: 100%;\n  min-width: 0;\n  overflow: auto;\n  container-type: inline-size;\n  font: 13px/1.55 system-ui;\n}\n.apd * {\n  box-sizing: border-box;\n}\n.apd article {\n  height: 100%;\n  min-height: 610px;\n  max-width: 1550px;\n  margin: auto;\n  padding: 18px clamp(12px, 2.8cqw, 36px);\n  display: grid;\n  grid-template-rows: auto auto minmax(200px, 4fr) minmax(230px, 5fr) auto;\n  gap: 12px;\n}\n.apd header,\n.apd .bar,\n.apd nav,\n.apd footer,\n.apd .line {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n}\n.apd .space {\n  flex: 1;\n}\n.apd header,\n.apd footer,\n.apd .line {\n  flex-wrap: wrap;\n}\n/* Keep the workspace grid stable as the active request and save status change. */\n.apd article > header,\n.apd article > footer {\n  flex-wrap: nowrap;\n  white-space: nowrap;\n}\n.apd article > header {\n  height: 30px;\n}\n.apd article > header .sample-button {\n  height: 30px;\n  padding-block: 0;\n}\n.apd article > header small {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.apd article > footer {\n  height: 28px;\n  overflow-x: auto;\n  scrollbar-width: thin;\n}\n.apd article > footer .tab-notice {\n  flex: none;\n  flex-wrap: nowrap;\n}\n.apd h1 {\n  font-size: 17px;\n  letter-spacing: -0.3px;\n  margin: 0;\n}\n.apd small,\n.apd footer {\n  color: var(--dim);\n}\n.apd small,\n.apd footer,\n.apd header .sample-button {\n  font-size: 12px;\n}\n.apd .good {\n  color: var(--dsw-alias-state-success-primary);\n}\n.apd .warn {\n  color: var(--dsw-alias-state-warn-primary);\n}\n.apd .bad {\n  color: var(--dsw-alias-state-error-primary);\n}\n.apd :is(input, button, textarea, select) {\n  font: inherit;\n  color: inherit;\n  background: transparent;\n  border: 0;\n  min-width: 0;\n}\n.apd button,\n.apd select {\n  cursor: pointer;\n  padding: 6px 10px;\n  white-space: nowrap;\n  border-radius: 6px;\n  flex: none;\n}\n.apd button:not(.switch):hover:not(:disabled),\n.apd button[aria-pressed='true'] {\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--blue);\n}\n.apd :disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n.apd :focus-visible {\n  outline: 2px solid var(--blue);\n  outline-offset: -2px;\n}\n.apd .bar {\n  gap: 0;\n  height: 40px;\n}\n.apd .address {\n  display: flex;\n  align-items: stretch;\n  flex: 1;\n  min-width: 0;\n  height: 100%;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 8px;\n  background: var(--soft);\n}\n.apd .address:focus-within {\n  border-color: var(--blue);\n}\n.apd select {\n  font-weight: 700;\n  border-right: 1px solid var(--line);\n  border-radius: 0;\n  width: 105px;\n}\n.apd option {\n  color: var(--ink);\n  background: var(--soft);\n}\n.apd .address input {\n  flex: 1;\n  padding: 0 13px;\n  font: 13px var(--mono);\n}\n.apd button.primary,\n.apd button.primary:hover:not(:disabled) {\n  margin-left: 10px;\n  height: 100%;\n  padding: 0 26px;\n  font-weight: 650;\n  border-radius: 8px;\n  color: var(--dsw-alias-bg-base);\n  background: var(--blue);\n}\n.apd section {\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n  min-width: 0;\n  border: 1px solid var(--line);\n  border-radius: 10px;\n  overflow: hidden;\n}\n.apd nav,\n.apd .line {\n  flex: none;\n  overflow: auto;\n  padding: 0 10px;\n  border-bottom: 1px solid var(--line);\n  min-height: 43px;\n  gap: 4px;\n}\n.apd nav button {\n  padding: 10px 11px;\n  border-radius: 0;\n  color: var(--dim);\n}\n.apd nav button[aria-pressed='true'] {\n  background: transparent;\n  color: var(--ink);\n  box-shadow: inset 0 -2px var(--blue);\n  font-weight: 600;\n}\n.apd .line {\n  padding: 6px 14px;\n  gap: 12px;\n  background: var(--soft);\n  font-variant-numeric: tabular-nums;\n}\n.apd .pill {\n  background: color-mix(in srgb, currentColor 10%, transparent);\n  font-size: 12px;\n  border-radius: 5px;\n  padding: 3px 8px;\n}\n.apd .scroll,\n.apd pre,\n.apd textarea {\n  flex: 1;\n  overflow: auto;\n  width: 100%;\n  min-height: 0;\n  user-select: text;\n}\n.apd pre,\n.apd textarea {\n  font: 13px/1.7 var(--mono);\n  padding: 14px 17px;\n  margin: 0;\n  resize: none;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n.apd .empty {\n  margin: auto;\n  text-align: center;\n  padding: 18px;\n  color: var(--dim);\n}\n.apd .empty b {\n  display: block;\n  font: 600 24px var(--mono);\n  margin-bottom: 10px;\n  color: var(--blue);\n}\n.apd .alert {\n  padding: 6px 14px;\n  overflow-wrap: anywhere;\n}\n.apd .response-panel > .line {\n  flex-wrap: nowrap;\n}\n.apd .response-panel > .line > :not(.previous-note, .space) {\n  flex-shrink: 0;\n  white-space: nowrap;\n}\n.apd .response-panel .previous-note {\n  flex: 0 1 auto;\n  min-width: 0;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.apd .response-stage,\n.apd .response-content {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n  flex: 1;\n}\n.apd .response-mask {\n  position: absolute;\n  inset: 0;\n  z-index: 3;\n  cursor: wait;\n  background: color-mix(in srgb, var(--dim) 14%, transparent);\n}\n.apd .response-progress {\n  position: absolute;\n  inset: 0 0 auto;\n  height: 2px;\n  overflow: hidden;\n  background: color-mix(in srgb, var(--blue) 10%, transparent);\n}\n.apd .response-progress::before {\n  content: '';\n  display: block;\n  width: 48%;\n  height: 100%;\n  background: linear-gradient(90deg, transparent, var(--blue) 60%, transparent);\n  animation: curvo-request-flow 1.35s ease-in-out infinite;\n}\n@keyframes curvo-request-flow {\n  from {\n    transform: translateX(-100%);\n  }\n  to {\n    transform: translateX(210%);\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .apd .response-progress::before {\n    animation: none;\n    width: 100%;\n  }\n}\n.apd table {\n  width: 100%;\n  table-layout: fixed;\n  border-collapse: separate;\n  border-spacing: 0;\n  text-align: left;\n}\n.apd td,\n.apd th {\n  padding: 0;\n  border-bottom: 1px solid var(--line);\n  border-right: 1px solid var(--line);\n}\n.apd thead {\n  position: sticky;\n  top: 0;\n  z-index: 1;\n  background: var(--dsw-alias-bg-base);\n}\n/* Keep transformed checkmarks and focused inputs below the sticky select-all cell. */\n.apd tbody {\n  isolation: isolate;\n}\n.apd th {\n  font-weight: 500;\n  color: var(--dim);\n  padding: 7px 12px;\n  background: var(--soft);\n  font-size: 12px;\n}\n.apd th:first-child {\n  width: 32%;\n}\n.apd :is(th, td):last-child {\n  width: 42px;\n  text-align: center;\n  border-right: 0;\n}\n.apd td input {\n  width: 100%;\n  padding: 9px 12px;\n  font: 13px/1.5 var(--mono);\n}\n.apd .add {\n  color: var(--blue);\n  margin: 5px;\n}\n.apd .hint {\n  color: var(--dim);\n  padding: 6px 14px;\n  font-size: 12px;\n}\n@container (max-width:620px) {\n  .apd article {\n    min-height: 760px;\n  }\n  .apd .bar select {\n    width: 86px;\n  }\n  .apd button.primary {\n    padding: 0 14px;\n  }\n  .apd nav {\n    padding: 0 4px;\n  }\n  .apd nav button {\n    padding-inline: 8px;\n  }\n  .apd .hint {\n    display: none;\n  }\n}\n.apd article {\n  grid-template-columns: minmax(0, 1fr);\n  grid-template-rows: auto auto auto minmax(310px, 1fr) auto;\n  gap: 10px;\n  min-height: 564px;\n}\n.apd .tab-notice {\n  display: inline-flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  color: var(--ink);\n}\n.apd .tab-notice button {\n  color: var(--blue);\n  padding: 3px 7px;\n  background: var(--soft);\n}\n.apd .panes {\n  display: grid;\n  min-height: 0;\n  grid-template-columns: minmax(0, 1fr);\n}\n.apd textarea.curl-editor,\n.apd .response-panel pre {\n  color: color-mix(in srgb, var(--ink) 52%, var(--dim));\n  font-weight: 350;\n  -webkit-font-smoothing: antialiased;\n}\n.apd .grip {\n  touch-action: none;\n  cursor: row-resize;\n  user-select: none;\n  display: grid;\n  place-items: center;\n}\n.apd .grip:before {\n  content: '';\n  height: 4px;\n  width: 58px;\n  border-radius: 4px;\n  background: var(--dsw-alias-border-l2);\n  transition: width 0.15s;\n}\n.apd .grip:is(:hover, :focus-visible, :active):before {\n  background: var(--blue);\n  width: 92px;\n}\n.apd .full > :not(:last-child) {\n  visibility: hidden;\n  overflow: hidden;\n}\n.apd .panes > section:last-child {\n  border-color: var(--dsw-alias-border-l2);\n}\n.apd .line button {\n  font-size: 12px;\n  padding: 4px 8px;\n}\n.apd .line {\n  gap: 8px;\n}\n.apd tr.managed {\n  color: var(--dim);\n  background: var(--soft);\n}\n.apd nav button.managed-toggle {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  font-size: 12px;\n  padding: 6px 8px;\n  border-radius: 6px;\n}\n.apd .listing {\n  padding: 8px 0 18px;\n  font: 13px/22px var(--mono);\n}\n.apd .jrow {\n  display: grid;\n  grid-template-columns: 6ch 22px minmax(0, 1fr) 24px;\n  align-items: start;\n  padding-right: 6px;\n}\n.apd .jrow:is(:hover, :has(:focus-visible), .inspecting) {\n  background: color-mix(in srgb, var(--ink) 5%, transparent);\n}\n.apd .jrow .node-copy {\n  position: sticky;\n  right: 6px;\n  display: grid;\n  place-items: center;\n  width: 22px;\n  height: 22px;\n  padding: 0;\n  color: var(--dim);\n  opacity: 0;\n  pointer-events: none;\n  user-select: none;\n  transition:\n    opacity 120ms ease,\n    color 120ms ease;\n}\n.apd .jrow:is(:hover, :has(:focus-visible), .inspecting) .node-copy,\n.apd .jrow .node-copy.copied {\n  opacity: 1;\n  pointer-events: auto;\n}\n.apd .nowrap .node-copy {\n  background: var(--dsw-alias-bg-overlay);\n}\n.apd .jrow .node-copy:hover:not(:disabled) {\n  color: var(--blue);\n  background: var(--dsw-alias-bg-layer-2);\n}\n.apd .jrow button.node-copy.copied {\n  color: var(--dsw-alias-state-success-primary);\n}\n@media (hover: none) {\n  .apd .jrow .node-copy {\n    opacity: 1;\n    pointer-events: auto;\n  }\n}\n.apd .ln {\n  user-select: none;\n  text-align: right;\n  color: var(--dim);\n  font-size: 11px;\n  border-right: 1px solid var(--line);\n  padding-right: 8px;\n}\n.apd .code {\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n.apd .nowrap .listing {\n  width: max-content;\n  min-width: 100%;\n}\n.apd .nowrap .code {\n  white-space: pre;\n}\n.apd .arrow,\n.apd .ellipsis {\n  padding: 0;\n  height: 22px;\n  color: var(--dim);\n  user-select: none;\n}\n.apd .ellipsis {\n  padding: 0 6px;\n  margin: 0 5px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--blue);\n  font-size: 11px;\n}\n.apd .tree {\n  --json-key: #a41515;\n  --json-str: #0651a6;\n  --json-num: #098658;\n  --json-literal: #0000ff;\n  --json-punct: #4a4a4a;\n}\n.apd[data-scheme='light'] .tree {\n  background: #ffffff;\n}\n.apd[data-scheme='light'] .tree .ln {\n  color: #247993;\n}\n.apd[data-scheme='dark'] .tree {\n  --json-key: #ffaaa2;\n  --json-str: #9cdcfe;\n  --json-num: #89dbab;\n  --json-literal: #80afff;\n  --json-punct: #c5cbd3;\n}\n.apd .tree .code {\n  color: var(--json-punct);\n}\n.apd .tok-key {\n  color: var(--json-key);\n}\n.apd .tok-str {\n  color: var(--json-str);\n}\n.apd .tok-num {\n  color: var(--json-num);\n}\n.apd .tok-bool,\n.apd .tok-null {\n  color: var(--json-literal);\n}\n@container (max-width:620px) {\n  .apd article {\n    min-height: 635px;\n  }\n  .apd .line {\n    gap: 5px;\n    padding: 5px 8px;\n  }\n}\n.apd button.apd-action {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  vertical-align: middle;\n}\n.apd .apd-action svg {\n  pointer-events: none;\n  flex: none;\n}\n.apd button.apd-icon {\n  height: 30px;\n  width: 30px;\n  padding: 0;\n  border-radius: 7px;\n  color: var(--dim);\n  box-shadow: none;\n}\n.apd nav .apd-icon {\n  align-self: center;\n}\n.apd button.apd-icon[aria-pressed='true'] {\n  color: var(--blue);\n  background: color-mix(in srgb, var(--blue) 11%, transparent);\n  box-shadow: none;\n}\n.apd button:is(.apd-clear, .apd-remove):hover:not(:disabled) {\n  color: var(--dsw-alias-state-error-primary);\n  background: color-mix(in srgb, currentColor 9%, transparent);\n}\n.apd {\n  --focus: var(--blue);\n  --tint: color-mix(in srgb, var(--blue) 7%, transparent);\n  --halo: color-mix(in srgb, var(--focus) 15%, transparent);\n  --ease: 150ms ease;\n}\n.apd :is(.address, section, tr, input, button, select, textarea) {\n  transition:\n    border-color var(--ease),\n    background-color var(--ease),\n    box-shadow var(--ease),\n    transform 90ms ease;\n}\n.apd section {\n  border-radius: 12px;\n}\n.apd .pill {\n  border-radius: 6px;\n}\n.apd :is(header, footer, .line, .treebar) button,\n.apd button.apd-icon,\n.apd button.add {\n  border-radius: 8px;\n}\n.apd .address,\n.apd button.primary,\n.apd button.primary:hover:not(:disabled) {\n  border-radius: 10px;\n}\n.apd .address {\n  overflow: hidden;\n  border-color: var(--line);\n}\n.apd .address:hover:not(:focus-within) {\n  border-color: var(--dsw-alias-border-l2);\n}\n.apd .address:focus-within {\n  background: var(--dsw-alias-bg-base);\n  border-color: var(--focus);\n  box-shadow: 0 0 0 3px var(--halo);\n}\n.apd .address select:focus-visible {\n  background: var(--tint);\n  box-shadow: inset -2px 0 var(--focus);\n}\n.apd :is(input, textarea) {\n  caret-color: var(--blue);\n}\n.apd ::selection {\n  background: color-mix(in srgb, var(--blue) 24%, transparent);\n  color: var(--ink);\n}\n.apd .address :is(input, select):focus,\n.apd td input:focus,\n.apd section textarea:focus {\n  outline: none;\n}\n.apd .address input:focus,\n.apd section textarea:focus {\n  box-shadow: none;\n}\n.apd .panes section:has(> textarea:focus) {\n  border-color: color-mix(in srgb, var(--focus) 75%, var(--line));\n  box-shadow: 0 0 0 2px var(--halo);\n}\n.apd tr:not(.managed):hover:not(:focus-within) {\n  background: var(--soft);\n}\n.apd tbody tr:focus-within {\n  background: var(--tint);\n}\n.apd .address:has([aria-invalid='true']),\n.apd .panes section:has(> textarea[aria-invalid='true']) {\n  --focus: var(--dsw-alias-state-error-primary);\n  --halo: color-mix(in srgb, var(--focus) 13%, transparent);\n  border-color: var(--focus);\n}\n.apd td input {\n  border-radius: 6px;\n  margin: 3px;\n  width: calc(100% - 6px);\n  padding: 6px 9px;\n}\n.apd td input:focus {\n  background: var(--dsw-alias-bg-base);\n  box-shadow:\n    inset 0 0 0 1px var(--focus),\n    0 0 0 2px var(--halo);\n}\n.apd button.apd-icon:not(.apd-remove):hover:not(:disabled) {\n  background: var(--tint);\n  color: var(--blue);\n}\n.apd button.apd-action:active:not(:disabled) {\n  transform: scale(0.97);\n}\n.apd button.primary:focus-visible {\n  outline-color: var(--dsw-alias-bg-base);\n  outline-offset: -4px;\n}\n.apd .grip:before {\n  transition:\n    width var(--ease),\n    background-color var(--ease);\n}\n.apd header .slogan {\n  font-size: 12px;\n  font-weight: 400;\n  letter-spacing: 0.025em;\n  color: var(--dim);\n  white-space: nowrap;\n}\n.apd .slogan::before {\n  content: '—';\n  margin-right: 8px;\n  color: var(--dim);\n}\n@container (max-width:580px) {\n  .apd header .slogan {\n    display: none;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .apd {\n    --ease: 0s;\n  }\n  .apd button,\n  .apd .grip:before {\n    transition: none;\n  }\n  .apd button.apd-action:active:not(:disabled) {\n    transform: none;\n  }\n}\n.apd table th:first-child,\n.apd table td:first-child {\n  width: 38px;\n  padding: 0;\n  text-align: center;\n}\n.apd table th:nth-child(2) {\n  width: 31%;\n}\n@keyframes curvo-spin {\n  to {\n    transform: rotate(1turn);\n  }\n}\n.apd .primary.apd-cancel svg {\n  animation: curvo-spin 1s linear infinite;\n  transform-origin: center;\n  transform-box: view-box;\n}\n@media (prefers-reduced-motion: reduce) {\n  .apd .primary.apd-cancel svg {\n    animation: none;\n  }\n}\n.apd table input[type='checkbox'] {\n  appearance: none;\n  display: inline-grid;\n  place-content: center;\n  width: 15px;\n  height: 15px;\n  margin: 0;\n  padding: 0;\n  vertical-align: middle;\n  cursor: pointer;\n  border-radius: 4px;\n  border: 1px solid color-mix(in srgb, var(--dim) 48%, transparent);\n  background: transparent;\n  color: var(--ink);\n  box-shadow: none;\n}\n.apd table input[type='checkbox']:is(:checked, :indeterminate) {\n  background: color-mix(in srgb, var(--ink) 14%, var(--dsw-alias-bg-base));\n  border-color: transparent;\n}\n.apd table input[type='checkbox']:checked:after {\n  content: '';\n  width: 4px;\n  height: 8px;\n  border: solid currentColor;\n  border-width: 0 1.6px 1.6px 0;\n  transform: translateY(-1px) rotate(45deg);\n}\n.apd table input[type='checkbox']:indeterminate:after {\n  content: '';\n  width: 8px;\n  height: 2px;\n  background: currentColor;\n  border-radius: 1px;\n}\n.apd table input[type='checkbox']:hover:not(:disabled) {\n  border-color: var(--dim);\n}\n.apd table input[type='checkbox']:focus-visible {\n  outline: 2px solid var(--focus);\n  outline-offset: 2px;\n}\n.apd table input[type='checkbox']:disabled {\n  cursor: default;\n}\n@media (forced-colors: active) {\n  .apd table input[type='checkbox'] {\n    appearance: auto;\n  }\n  .apd table input[type='checkbox']:after {\n    display: none;\n  }\n}\n.apd table tr.off td:not(:first-child):not(:last-child) {\n  color: var(--dim);\n  opacity: 0.7;\n}\n.apd table tr.off input:not([type='checkbox']) {\n  text-decoration: line-through;\n}\n.apd .picker {\n  flex: none;\n}\n.apd .method-picker {\n  width: 110px;\n  border-right: 1px solid var(--line);\n}\n.apd .picker button.pick,\n.apd .picker-list button {\n  display: flex;\n  align-items: center;\n  gap: 9px;\n  justify-content: space-between;\n  width: 100%;\n  color: var(--ink);\n  text-align: left;\n}\n.apd .method-picker .pick {\n  height: 100%;\n  border-radius: 9px 0 0 9px;\n  padding: 0 13px;\n}\n.apd :is(.picker, .rt-menu, .prefs-confirm) {\n  --paper: var(--dsw-alias-bg-overlay);\n  --chosen: color-mix(in srgb, var(--ink) 7%, var(--paper));\n}\n.apd[data-scheme='light'] :is(.picker, .rt-menu, .prefs-confirm) {\n  --paper: white;\n}\n.apd .picker .pick,\n.apd .picker .picker-list {\n  background: var(--paper);\n}\n.apd .picker button.pick:is(:hover, [aria-expanded='true']):not(:disabled) {\n  background: var(--chosen);\n}\n.apd .formats {\n  display: flex;\n  align-items: center;\n  flex: 1;\n  min-width: 0;\n  gap: 15px;\n  overflow-x: auto;\n  scrollbar-width: thin;\n  padding: 3px 1px;\n}\n.apd .formats label {\n  display: inline-flex;\n  gap: 6px;\n  align-items: center;\n  cursor: pointer;\n  white-space: nowrap;\n  color: var(--dim);\n  font-size: 12px;\n}\n.apd .formats label:has(:checked),\n.apd .formats label:hover {\n  color: var(--ink);\n}\n.apd .formats input[type='radio'] {\n  appearance: auto;\n  accent-color: var(--blue);\n  margin: 0;\n  width: 14px;\n  height: 14px;\n  cursor: pointer;\n}\n.apd .formats label:has(:disabled) {\n  cursor: default;\n  opacity: 0.65;\n}\n.apd .formats input:focus-visible {\n  outline-offset: 1px;\n}\n.apd .picker svg {\n  flex: none;\n}\n.apd .pick svg {\n  color: var(--dim);\n  transition: transform var(--ease);\n}\n.apd .pick[aria-expanded='true'] svg {\n  transform: rotate(180deg);\n}\n.apd .picker-list {\n  position: fixed;\n  inset: auto;\n  margin: 0;\n  padding: 5px;\n  overflow: auto;\n  overscroll-behavior: contain;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 11px;\n  background: var(--dsw-alias-bg-overlay);\n  box-shadow: 0 6px 24px color-mix(in srgb, var(--ink) 14%, transparent);\n  font: inherit;\n}\n.apd :is(.picker-list, .rt-menu) button {\n  min-height: 35px;\n  border-radius: 7px;\n  padding: 7px 10px;\n  font-size: 13px;\n}\n.apd .picker-list button:is([aria-selected='true'], :hover:not(:disabled)),\n.apd .rt-menu button:is([aria-current='true'], :hover:not(:disabled)) {\n  background: var(--chosen);\n  color: var(--ink);\n}\n.apd .picker-list button:focus-visible {\n  outline: 1px solid var(--blue);\n  outline-offset: -1px;\n}\n.apd .picker-list svg {\n  color: var(--blue);\n}\n.apd .picker-list small {\n  flex: 1;\n  color: var(--dim);\n  text-align: right;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  font: 11px var(--mono);\n}\n.apd .picker-list button:not([aria-selected='true']) small {\n  margin-right: 25px;\n}\n.apd [data-verb] {\n  font: 650 13px/1.5 var(--mono);\n  letter-spacing: 0.025em;\n  color: var(--verb);\n}\n@container (max-width:620px) {\n  .apd .method-picker {\n    width: 93px;\n  }\n  .apd .method-picker button.pick {\n    padding: 0 8px;\n    gap: 3px;\n  }\n  .apd .body-picker button.pick {\n    min-width: 100px;\n  }\n}\n.apd .prefs {\n  max-width: 740px;\n  margin: auto;\n  padding: clamp(16px, 4cqw, 42px);\n}\n.apd .prefs h1 {\n  font-size: 19px;\n  font-weight: 600;\n  margin: 18px 0 8px;\n}\n.apd .prefs p {\n  color: var(--dim);\n  margin: 6px 0 20px;\n}\n.apd .setting {\n  padding: 12px 16px;\n  display: flex;\n  align-items: center;\n  gap: 20px;\n}\n.apd .setting + .setting {\n  border-top: 1px solid var(--line);\n}\n.apd .prefs .danger {\n  color: var(--dsw-alias-state-error-primary);\n  background: color-mix(in srgb, currentColor 7%, transparent);\n}\n.apd .prefs .danger:hover:not(:disabled) {\n  color: var(--dsw-alias-state-error-primary);\n  background: color-mix(in srgb, currentColor 14%, transparent);\n}\n.apd .prefs-confirm {\n  margin: auto;\n  width: min(380px, calc(100vw - 32px));\n  padding: 22px 24px 20px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 14px;\n  color: var(--ink);\n  background: var(--paper);\n  font: inherit;\n  box-shadow:\n    0 12px 42px rgb(0 0 0 / 14%),\n    0 2px 6px rgb(0 0 0 / 5%);\n}\n.apd .prefs-confirm::backdrop {\n  background: rgb(15 18 25 / 24%);\n}\n.apd .prefs-confirm > strong {\n  font-size: 16px;\n  font-weight: 600;\n}\n.apd .prefs-confirm p {\n  margin: 8px 0 22px;\n  font-size: 13px;\n  line-height: 1.7;\n}\n.apd .prefs-confirm > div {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n}\n.apd .prefs-confirm button {\n  min-width: 68px;\n  padding: 7px 14px;\n  border-radius: 8px;\n  font-size: 13px;\n  font-weight: 500;\n}\n.apd .prefs-confirm button:first-child {\n  color: var(--ink);\n  background: var(--chosen);\n}\n.apd .prefs-confirm button:first-child:hover {\n  background: color-mix(in srgb, var(--ink) 11%, var(--paper));\n}\n.apd .prefs-confirm button.confirm-action {\n  color: var(--dsw-alias-bg-base);\n  background: var(--blue);\n}\n.apd .prefs-confirm button.confirm-action:hover:not(:disabled) {\n  color: var(--dsw-alias-bg-base);\n  background: color-mix(in srgb, var(--blue) 88%, var(--ink));\n}\n.apd .timeout-field {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  color: var(--dim);\n}\n.apd .timeout-field input {\n  width: 82px;\n  border-radius: 8px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  padding: 6px 8px;\n  background: var(--soft);\n  color: var(--ink);\n  text-align: center;\n}\n.apd .timeout-field input:focus {\n  outline: none;\n  border-color: var(--focus);\n  box-shadow: 0 0 0 3px var(--halo);\n}\n.apd .timeout-field input[aria-invalid='true'] {\n  border-color: var(--dsw-alias-state-error-primary);\n}\n.apd .setting div {\n  flex: 1;\n}\n.apd .prefs .setting-title {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n}\n.apd .prefs .setting-title > strong {\n  font-weight: 400;\n}\n.apd .prefs button.switch {\n  width: 42px;\n  height: 24px;\n  display: flex;\n  align-items: center;\n  border-radius: 9px;\n  padding: 3px;\n  --track: color-mix(in srgb, var(--ink) 16%, var(--dsw-alias-bg-base));\n  background: var(--track);\n  box-shadow: inset 0 0 0 1px var(--line);\n}\n.apd[data-scheme='dark'] .prefs button.switch[aria-checked='false'] {\n  --track: color-mix(in srgb, var(--ink) 23%, var(--dsw-alias-bg-base));\n}\n.apd .prefs button.switch[aria-checked='true'] {\n  --track: color-mix(in srgb, var(--blue) 78%, var(--dsw-alias-bg-base));\n  box-shadow: none;\n}\n.apd[data-scheme='dark'] .prefs button.switch[aria-checked='true'] {\n  --track: color-mix(in srgb, var(--blue) 85%, var(--ink));\n}\n.apd .prefs button.switch:hover:not(:disabled) {\n  box-shadow: 0 0 0 4px color-mix(in srgb, var(--track) 18%, transparent);\n}\n.apd .prefs button.switch:focus-visible {\n  outline-offset: 3px;\n}\n.apd .switch-thumb {\n  display: grid;\n  place-items: center;\n  width: 18px;\n  height: 18px;\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-base);\n  color: var(--blue);\n  box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 18%, transparent);\n  transition: transform var(--ease);\n}\n.apd[data-scheme='dark'] .switch-thumb {\n  background: var(--ink);\n  color: var(--dsw-alias-bg-base);\n  box-shadow: none;\n}\n.apd .switch-thumb svg {\n  opacity: 0;\n  transition: opacity var(--ease);\n}\n.apd .switch[aria-checked='true'] .switch-thumb {\n  transform: translateX(18px);\n}\n.apd .switch[aria-checked='true'] .switch-thumb svg {\n  opacity: 1;\n}\n@media (forced-colors: active) {\n  .apd .prefs button.switch {\n    outline: 1px solid ButtonText;\n  }\n  .apd .prefs .switch .switch-thumb {\n    forced-color-adjust: none;\n    background: ButtonText;\n    color: ButtonFace;\n  }\n}\n.apd .prefs footer {\n  margin: 14px 2px;\n  min-height: 24px;\n}\n.apd .version {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  color: var(--dim);\n  font-size: 12px;\n  white-space: nowrap;\n}\n.apd .version small {\n  font: 11px var(--mono);\n  padding: 2px 6px;\n  border-radius: 6px;\n  background: var(--soft);\n}\n@media (forced-colors: active) {\n  .apd :is(input, select, textarea):focus {\n    outline: 2px solid Highlight !important;\n    outline-offset: -3px;\n  }\n}\n";
+var main_default = ".apd .response-panel {\n  position: relative;\n}\n.apd .curvo-toast {\n  position: absolute;\n  right: 14px;\n  bottom: 14px;\n  z-index: 3;\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  width: max-content;\n  max-width: min(380px, calc(100% - 28px));\n  padding: 10px 15px 10px 11px;\n  border-radius: 12px;\n  border: 1px solid var(--line);\n  background: var(--dsw-alias-bg-overlay);\n  box-shadow:\n    0 2px 5px color-mix(in srgb, var(--ink) 5%, transparent),\n    0 8px 24px color-mix(in srgb, var(--ink) 10%, transparent);\n  pointer-events: none;\n}\n.apd .curvo-toast svg {\n  flex: none;\n  box-sizing: content-box;\n  padding: 5px;\n  border-radius: 50%;\n  background: color-mix(in srgb, currentColor 12%, transparent);\n}\n.apd .curvo-toast div {\n  min-width: 0;\n  color: var(--ink);\n  font-size: 13px;\n  font-weight: 500;\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n.apd .curvo-toast small {\n  display: block;\n  overflow: hidden;\n  white-space: nowrap;\n  text-overflow: ellipsis;\n  margin-top: 3px;\n  font-weight: 400;\n  font-variant-numeric: tabular-nums;\n}\n@keyframes curvo-notice {\n  from {\n    opacity: 0;\n    transform: translateY(5px);\n  }\n  to {\n    opacity: 1;\n    transform: translateY(0);\n  }\n}\n@media (prefers-reduced-motion: no-preference) {\n  .apd .curvo-toast {\n    animation: curvo-notice 150ms ease-out;\n  }\n}\n.apd .json-viewport {\n  position: relative;\n  display: flex;\n  flex: 1;\n  min-height: 0;\n  min-width: 0;\n}\n.apd .json-find {\n  position: absolute;\n  top: 10px;\n  right: 12px;\n  z-index: 2;\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) 94px repeat(3, 30px);\n  align-items: center;\n  gap: 2px;\n  width: 408px;\n  max-width: calc(100% - 24px);\n  padding: 6px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 10px;\n  background: var(--dsw-alias-bg-overlay);\n  --lift: 0 4px 16px color-mix(in srgb, var(--ink) 10%, transparent);\n  box-shadow: var(--lift);\n  transition:\n    border-color var(--ease),\n    box-shadow var(--ease);\n}\n.apd .json-find:focus-within {\n  border-color: var(--focus);\n  box-shadow:\n    0 0 0 3px var(--halo),\n    var(--lift);\n}\n.apd .json-find {\n  background: var(--dsw-alias-bg-layer-2);\n}\n.apd .json-find input {\n  width: 100%;\n  min-width: 0;\n  height: 30px;\n  padding: 5px 10px;\n  font: 13px/1.5 var(--mono);\n  background: var(--dsw-alias-bg-base);\n  border: 0;\n  border-radius: 6px;\n}\n.apd[data-scheme='light'] .json-find input {\n  background: white;\n}\n.apd .json-find input:focus {\n  outline: none;\n  box-shadow: none;\n}\n.apd .json-find small {\n  font: 11px var(--mono);\n  text-align: center;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  border-right: 1px solid var(--line);\n  line-height: 20px;\n}\n.apd .tree mark {\n  color: inherit;\n  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 32%, transparent);\n  border-radius: 2px;\n}\n.apd .tree mark.current {\n  color: var(--dsw-alias-bg-base);\n  background: var(--blue);\n  outline: 1px solid var(--blue);\n}\n@container (max-width:390px) {\n  .apd .json-find {\n    grid-template-columns: minmax(0, 1fr) 70px repeat(3, 26px);\n    right: 5px;\n    max-width: calc(100% - 10px);\n  }\n  .apd .json-find button.apd-icon {\n    width: 26px;\n  }\n}\n.apd {\n  --line: var(--dsw-alias-border-l1);\n  --soft: var(--dsw-alias-bg-layer-1);\n  --ink: var(--dsw-alias-label-primary);\n  --dim: var(--dsw-alias-label-secondary);\n  --blue: var(--dsw-alias-brand-primary);\n  --mono: ui-monospace, Menlo, monospace;\n  color: var(--ink);\n  background: var(--dsw-alias-bg-base);\n  height: 100%;\n  width: 100%;\n  min-width: 0;\n  overflow: auto;\n  container-type: inline-size;\n  font: 13px/1.55 system-ui;\n}\n.apd * {\n  box-sizing: border-box;\n}\n.apd article {\n  height: 100%;\n  min-height: 610px;\n  max-width: 1550px;\n  margin: auto;\n  padding: 18px clamp(12px, 2.8cqw, 36px);\n  display: grid;\n  grid-template-rows: auto auto minmax(200px, 4fr) minmax(230px, 5fr) auto;\n  gap: 12px;\n}\n.apd header,\n.apd .bar,\n.apd nav,\n.apd footer,\n.apd .line {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n}\n.apd .space {\n  flex: 1;\n}\n.apd header,\n.apd footer,\n.apd .line {\n  flex-wrap: wrap;\n}\n/* Keep the workspace grid stable as the active request and save status change. */\n.apd article > header,\n.apd article > footer {\n  flex-wrap: nowrap;\n  white-space: nowrap;\n}\n.apd article > header {\n  height: 30px;\n}\n.apd article > header .sample-button {\n  height: 30px;\n  padding-block: 0;\n}\n.apd article > header small {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.apd article > footer {\n  height: 28px;\n  overflow-x: auto;\n  scrollbar-width: thin;\n}\n.apd article > footer .tab-notice {\n  flex: none;\n  flex-wrap: nowrap;\n}\n.apd h1 {\n  font-size: 17px;\n  letter-spacing: -0.3px;\n  margin: 0;\n}\n.apd small,\n.apd footer {\n  color: var(--dim);\n}\n.apd small,\n.apd footer,\n.apd header .sample-button {\n  font-size: 12px;\n}\n.apd .good {\n  color: var(--dsw-alias-state-success-primary);\n}\n.apd .warn {\n  color: var(--dsw-alias-state-warn-primary);\n}\n.apd .bad {\n  color: var(--dsw-alias-state-error-primary);\n}\n.apd :is(input, button, textarea, select) {\n  font: inherit;\n  color: inherit;\n  background: transparent;\n  border: 0;\n  min-width: 0;\n}\n.apd button,\n.apd select {\n  cursor: pointer;\n  padding: 6px 10px;\n  white-space: nowrap;\n  border-radius: 6px;\n  flex: none;\n}\n.apd button:not(.switch):hover:not(:disabled),\n.apd button[aria-pressed='true'] {\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--blue);\n}\n.apd :disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n.apd :focus-visible {\n  outline: 2px solid var(--blue);\n  outline-offset: -2px;\n}\n.apd .bar {\n  gap: 0;\n  height: 40px;\n}\n.apd .address {\n  display: flex;\n  align-items: stretch;\n  flex: 1;\n  min-width: 0;\n  height: 100%;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 8px;\n  background: var(--soft);\n}\n.apd .address:focus-within {\n  border-color: var(--blue);\n}\n.apd select {\n  font-weight: 700;\n  border-right: 1px solid var(--line);\n  border-radius: 0;\n  width: 105px;\n}\n.apd option {\n  color: var(--ink);\n  background: var(--soft);\n}\n.apd .address input {\n  flex: 1;\n  padding: 0 13px;\n  font: 13px var(--mono);\n}\n.apd button.primary,\n.apd button.primary:hover:not(:disabled) {\n  margin-left: 10px;\n  height: 100%;\n  padding: 0 26px;\n  font-weight: 650;\n  border-radius: 8px;\n  color: var(--dsw-alias-bg-base);\n  background: var(--blue);\n}\n.apd section {\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n  min-width: 0;\n  border: 1px solid var(--line);\n  border-radius: 10px;\n  overflow: hidden;\n}\n.apd nav,\n.apd .line {\n  flex: none;\n  overflow: auto;\n  padding: 0 10px;\n  border-bottom: 1px solid var(--line);\n  min-height: 43px;\n  gap: 4px;\n}\n.apd nav button {\n  padding: 10px 11px;\n  border-radius: 0;\n  color: var(--dim);\n}\n.apd nav button[aria-pressed='true'] {\n  background: transparent;\n  color: var(--ink);\n  box-shadow: inset 0 -2px var(--blue);\n  font-weight: 600;\n}\n.apd .line {\n  padding: 6px 14px;\n  gap: 12px;\n  background: var(--soft);\n  font-variant-numeric: tabular-nums;\n}\n.apd .pill {\n  background: color-mix(in srgb, currentColor 10%, transparent);\n  font-size: 12px;\n  border-radius: 5px;\n  padding: 3px 8px;\n}\n.apd .scroll,\n.apd pre,\n.apd textarea {\n  flex: 1;\n  overflow: auto;\n  width: 100%;\n  min-height: 0;\n  user-select: text;\n}\n.apd pre,\n.apd textarea {\n  font: 13px/1.7 var(--mono);\n  padding: 14px 17px;\n  margin: 0;\n  resize: none;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n.apd .empty {\n  margin: auto;\n  text-align: center;\n  padding: 18px;\n  color: var(--dim);\n}\n.apd .empty b {\n  display: block;\n  font: 600 24px var(--mono);\n  margin-bottom: 10px;\n  color: var(--blue);\n}\n.apd .alert {\n  padding: 6px 14px;\n  overflow-wrap: anywhere;\n}\n.apd .response-panel > .line {\n  flex-wrap: nowrap;\n}\n.apd .response-panel > .line > :not(.previous-note, .space) {\n  flex-shrink: 0;\n  white-space: nowrap;\n}\n.apd .response-panel .previous-note {\n  flex: 0 1 auto;\n  min-width: 0;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.apd .response-stage,\n.apd .response-content {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n  flex: 1;\n}\n.apd .response-mask {\n  position: absolute;\n  inset: 0;\n  z-index: 3;\n  cursor: wait;\n  background: color-mix(in srgb, var(--dim) 14%, transparent);\n}\n.apd .response-progress {\n  position: absolute;\n  inset: 0 0 auto;\n  height: 2px;\n  overflow: hidden;\n  background: color-mix(in srgb, var(--blue) 10%, transparent);\n}\n.apd .response-progress::before {\n  content: '';\n  display: block;\n  width: 48%;\n  height: 100%;\n  background: linear-gradient(90deg, transparent, var(--blue) 60%, transparent);\n  animation: curvo-request-flow 1.35s ease-in-out infinite;\n}\n@keyframes curvo-request-flow {\n  from {\n    transform: translateX(-100%);\n  }\n  to {\n    transform: translateX(210%);\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .apd .response-progress::before {\n    animation: none;\n    width: 100%;\n  }\n}\n.apd table {\n  width: 100%;\n  table-layout: fixed;\n  border-collapse: separate;\n  border-spacing: 0;\n  text-align: left;\n}\n.apd td,\n.apd th {\n  padding: 0;\n  border-bottom: 1px solid var(--line);\n  border-right: 1px solid var(--line);\n}\n.apd thead {\n  position: sticky;\n  top: 0;\n  z-index: 1;\n  background: var(--dsw-alias-bg-base);\n}\n/* Keep transformed checkmarks and focused inputs below the sticky select-all cell. */\n.apd tbody {\n  isolation: isolate;\n}\n.apd th {\n  font-weight: 500;\n  color: var(--dim);\n  padding: 7px 12px;\n  background: var(--soft);\n  font-size: 12px;\n}\n.apd th:first-child {\n  width: 32%;\n}\n.apd :is(th, td):last-child {\n  width: 42px;\n  text-align: center;\n  border-right: 0;\n}\n.apd td input {\n  width: 100%;\n  padding: 9px 12px;\n  font: 13px/1.5 var(--mono);\n}\n.apd .add {\n  color: var(--blue);\n  margin: 5px;\n}\n.apd .hint {\n  color: var(--dim);\n  padding: 6px 14px;\n  font-size: 12px;\n}\n@container (max-width:620px) {\n  .apd article {\n    min-height: 760px;\n  }\n  .apd .bar select {\n    width: 86px;\n  }\n  .apd button.primary {\n    padding: 0 14px;\n  }\n  .apd nav {\n    padding: 0 4px;\n  }\n  .apd nav button {\n    padding-inline: 8px;\n  }\n  .apd .hint {\n    display: none;\n  }\n}\n.apd article {\n  grid-template-columns: minmax(0, 1fr);\n  grid-template-rows: auto auto auto minmax(310px, 1fr) auto;\n  gap: 10px;\n  min-height: 564px;\n}\n.apd .tab-notice {\n  display: inline-flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  color: var(--ink);\n}\n.apd .tab-notice button {\n  color: var(--blue);\n  padding: 3px 7px;\n  background: var(--soft);\n}\n.apd .panes {\n  display: grid;\n  min-height: 0;\n  grid-template-columns: minmax(0, 1fr);\n}\n.apd textarea.curl-editor,\n.apd .response-panel pre {\n  color: color-mix(in srgb, var(--ink) 52%, var(--dim));\n  font-weight: 350;\n  -webkit-font-smoothing: antialiased;\n}\n.apd .grip {\n  touch-action: none;\n  cursor: row-resize;\n  user-select: none;\n  display: grid;\n  place-items: center;\n}\n.apd .grip:before {\n  content: '';\n  height: 4px;\n  width: 58px;\n  border-radius: 4px;\n  background: var(--dsw-alias-border-l2);\n  transition: width 0.15s;\n}\n.apd .grip:is(:hover, :focus-visible, :active):before {\n  background: var(--blue);\n  width: 92px;\n}\n.apd .full > :not(:last-child) {\n  visibility: hidden;\n  overflow: hidden;\n}\n.apd .panes > section:last-child {\n  border-color: var(--dsw-alias-border-l2);\n}\n.apd .line button {\n  font-size: 12px;\n  padding: 4px 8px;\n}\n.apd .line {\n  gap: 8px;\n}\n.apd tr.managed {\n  color: var(--dim);\n  background: var(--soft);\n}\n.apd nav button.managed-toggle {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  font-size: 12px;\n  padding: 6px 8px;\n  border-radius: 6px;\n}\n.apd .listing {\n  padding: 8px 0 18px;\n  font: 13px/22px var(--mono);\n}\n.apd .jrow {\n  display: grid;\n  grid-template-columns: 6ch 22px minmax(0, 1fr) 24px;\n  align-items: start;\n  padding-right: 6px;\n}\n.apd .jrow:is(:hover, :has(:focus-visible), .inspecting) {\n  background: color-mix(in srgb, var(--ink) 5%, transparent);\n}\n.apd .jrow .node-copy {\n  position: sticky;\n  right: 6px;\n  display: grid;\n  place-items: center;\n  width: 22px;\n  height: 22px;\n  padding: 0;\n  color: var(--dim);\n  opacity: 0;\n  pointer-events: none;\n  user-select: none;\n  transition:\n    opacity 120ms ease,\n    color 120ms ease;\n}\n.apd .jrow:is(:hover, :has(:focus-visible), .inspecting) .node-copy,\n.apd .jrow .node-copy.copied {\n  opacity: 1;\n  pointer-events: auto;\n}\n.apd .nowrap .node-copy {\n  background: var(--dsw-alias-bg-overlay);\n}\n.apd .jrow .node-copy:hover:not(:disabled) {\n  color: var(--blue);\n  background: var(--dsw-alias-bg-layer-2);\n}\n.apd .jrow button.node-copy.copied {\n  color: var(--dsw-alias-state-success-primary);\n}\n@media (hover: none) {\n  .apd .jrow .node-copy {\n    opacity: 1;\n    pointer-events: auto;\n  }\n}\n.apd .ln {\n  user-select: none;\n  text-align: right;\n  color: var(--dim);\n  font-size: 11px;\n  border-right: 1px solid var(--line);\n  padding-right: 8px;\n}\n.apd .code {\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n.apd .nowrap .listing {\n  width: max-content;\n  min-width: 100%;\n}\n.apd .nowrap .code {\n  white-space: pre;\n}\n.apd .arrow,\n.apd .ellipsis {\n  padding: 0;\n  height: 22px;\n  color: var(--dim);\n  user-select: none;\n}\n.apd .ellipsis {\n  padding: 0 6px;\n  margin: 0 5px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--blue);\n  font-size: 11px;\n}\n.apd .tree {\n  --json-key: #a41515;\n  --json-str: #0651a6;\n  --json-num: #098658;\n  --json-literal: #0000ff;\n  --json-punct: #4a4a4a;\n}\n.apd[data-scheme='light'] .tree {\n  background: #ffffff;\n}\n.apd[data-scheme='light'] .tree .ln {\n  color: #247993;\n}\n.apd[data-scheme='dark'] .tree {\n  --json-key: #ffaaa2;\n  --json-str: #9cdcfe;\n  --json-num: #89dbab;\n  --json-literal: #80afff;\n  --json-punct: #c5cbd3;\n}\n.apd .tree .code {\n  color: var(--json-punct);\n}\n.apd .tok-key {\n  color: var(--json-key);\n}\n.apd .tok-str {\n  color: var(--json-str);\n}\n.apd .tok-num {\n  color: var(--json-num);\n}\n.apd .tok-bool,\n.apd .tok-null {\n  color: var(--json-literal);\n}\n@container (max-width:620px) {\n  .apd article {\n    min-height: 635px;\n  }\n  .apd .line {\n    gap: 5px;\n    padding: 5px 8px;\n  }\n}\n.apd button.apd-action {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  vertical-align: middle;\n}\n.apd .apd-action svg {\n  pointer-events: none;\n  flex: none;\n}\n.apd button.apd-icon {\n  height: 30px;\n  width: 30px;\n  padding: 0;\n  border-radius: 7px;\n  color: var(--dim);\n  box-shadow: none;\n}\n.apd nav .apd-icon {\n  align-self: center;\n}\n.apd button.apd-icon[aria-pressed='true'] {\n  color: var(--blue);\n  background: color-mix(in srgb, var(--blue) 11%, transparent);\n  box-shadow: none;\n}\n.apd button:is(.apd-clear, .apd-remove):hover:not(:disabled) {\n  color: var(--dsw-alias-state-error-primary);\n  background: color-mix(in srgb, currentColor 9%, transparent);\n}\n.apd {\n  --focus: var(--blue);\n  --tint: color-mix(in srgb, var(--blue) 7%, transparent);\n  --halo: color-mix(in srgb, var(--focus) 15%, transparent);\n  --ease: 150ms ease;\n}\n.apd :is(.address, section, tr, input, button, select, textarea) {\n  transition:\n    border-color var(--ease),\n    background-color var(--ease),\n    box-shadow var(--ease),\n    transform 90ms ease;\n}\n.apd section {\n  border-radius: 12px;\n}\n.apd .pill {\n  border-radius: 6px;\n}\n.apd :is(header, footer, .line, .treebar) button,\n.apd button.apd-icon,\n.apd button.add {\n  border-radius: 8px;\n}\n.apd .address,\n.apd button.primary,\n.apd button.primary:hover:not(:disabled) {\n  border-radius: 10px;\n}\n.apd .address {\n  overflow: hidden;\n  border-color: var(--line);\n}\n.apd .address:hover:not(:focus-within) {\n  border-color: var(--dsw-alias-border-l2);\n}\n.apd .address:focus-within {\n  background: var(--dsw-alias-bg-base);\n  border-color: var(--focus);\n  box-shadow: 0 0 0 3px var(--halo);\n}\n.apd .address select:focus-visible {\n  background: var(--tint);\n  box-shadow: inset -2px 0 var(--focus);\n}\n.apd :is(input, textarea) {\n  caret-color: var(--blue);\n}\n.apd ::selection {\n  background: color-mix(in srgb, var(--blue) 24%, transparent);\n  color: var(--ink);\n}\n.apd .address :is(input, select):focus,\n.apd td input:focus,\n.apd section textarea:focus {\n  outline: none;\n}\n.apd .address input:focus,\n.apd section textarea:focus {\n  box-shadow: none;\n}\n.apd .body-editor {\n  position: relative;\n  flex: 1;\n  min-height: 0;\n}\n.apd .body-editor :is(textarea, pre.code) {\n  position: absolute;\n  inset: 0;\n  box-sizing: border-box;\n  height: 100%;\n  border: 0;\n  font-variant-ligatures: none;\n  white-space: pre-wrap;\n  overflow-wrap: break-word;\n  tab-size: 4;\n}\n.apd .body-editor pre.code {\n  pointer-events: none;\n  user-select: none;\n  overflow: hidden;\n}\n@media (forced-colors: none) {\n  .apd .body-editor.painted textarea {\n    background: transparent;\n    color: transparent;\n    caret-color: var(--ink);\n  }\n  .apd .body-editor.painted textarea::selection {\n    color: transparent;\n  }\n}\n@media (forced-colors: active) {\n  .apd .body-editor pre {\n    display: none;\n  }\n}\n.apd .panes section:has(> textarea:focus, > .body-editor textarea:focus) {\n  border-color: color-mix(in srgb, var(--focus) 75%, var(--line));\n  box-shadow: 0 0 0 2px var(--halo);\n}\n.apd tr:not(.managed):hover:not(:focus-within) {\n  background: var(--soft);\n}\n.apd tbody tr:focus-within {\n  background: var(--tint);\n}\n.apd .address:has([aria-invalid='true']),\n.apd .panes section:has(> textarea[aria-invalid='true']) {\n  --focus: var(--dsw-alias-state-error-primary);\n  --halo: color-mix(in srgb, var(--focus) 13%, transparent);\n  border-color: var(--focus);\n}\n.apd td input {\n  border-radius: 6px;\n  margin: 3px;\n  width: calc(100% - 6px);\n  padding: 6px 9px;\n}\n.apd td input:focus {\n  background: var(--dsw-alias-bg-base);\n  box-shadow:\n    inset 0 0 0 1px var(--focus),\n    0 0 0 2px var(--halo);\n}\n.apd button.apd-icon:not(.apd-remove):hover:not(:disabled) {\n  background: var(--tint);\n  color: var(--blue);\n}\n.apd button.apd-action:active:not(:disabled) {\n  transform: scale(0.97);\n}\n.apd button.primary:focus-visible {\n  outline-color: var(--dsw-alias-bg-base);\n  outline-offset: -4px;\n}\n.apd .grip:before {\n  transition:\n    width var(--ease),\n    background-color var(--ease);\n}\n.apd header .slogan {\n  font-size: 12px;\n  font-weight: 400;\n  letter-spacing: 0.025em;\n  color: var(--dim);\n  white-space: nowrap;\n}\n.apd .slogan::before {\n  content: '—';\n  margin-right: 8px;\n  color: var(--dim);\n}\n@container (max-width:580px) {\n  .apd header .slogan {\n    display: none;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .apd {\n    --ease: 0s;\n  }\n  .apd button,\n  .apd .grip:before {\n    transition: none;\n  }\n  .apd button.apd-action:active:not(:disabled) {\n    transform: none;\n  }\n}\n.apd table th:first-child,\n.apd table td:first-child {\n  width: 38px;\n  padding: 0;\n  text-align: center;\n}\n.apd table th:nth-child(2) {\n  width: 31%;\n}\n@keyframes curvo-spin {\n  to {\n    transform: rotate(1turn);\n  }\n}\n.apd .primary.apd-cancel svg {\n  animation: curvo-spin 1s linear infinite;\n  transform-origin: center;\n  transform-box: view-box;\n}\n@media (prefers-reduced-motion: reduce) {\n  .apd .primary.apd-cancel svg {\n    animation: none;\n  }\n}\n.apd table input[type='checkbox'] {\n  appearance: none;\n  display: inline-grid;\n  place-content: center;\n  width: 15px;\n  height: 15px;\n  margin: 0;\n  padding: 0;\n  vertical-align: middle;\n  cursor: pointer;\n  border-radius: 4px;\n  border: 1px solid color-mix(in srgb, var(--dim) 48%, transparent);\n  background: transparent;\n  color: var(--ink);\n  box-shadow: none;\n}\n.apd table input[type='checkbox']:is(:checked, :indeterminate) {\n  background: color-mix(in srgb, var(--ink) 14%, var(--dsw-alias-bg-base));\n  border-color: transparent;\n}\n.apd table input[type='checkbox']:checked:after {\n  content: '';\n  width: 4px;\n  height: 8px;\n  border: solid currentColor;\n  border-width: 0 1.6px 1.6px 0;\n  transform: translateY(-1px) rotate(45deg);\n}\n.apd table input[type='checkbox']:indeterminate:after {\n  content: '';\n  width: 8px;\n  height: 2px;\n  background: currentColor;\n  border-radius: 1px;\n}\n.apd table input[type='checkbox']:hover:not(:disabled) {\n  border-color: var(--dim);\n}\n.apd table input[type='checkbox']:focus-visible {\n  outline: 2px solid var(--focus);\n  outline-offset: 2px;\n}\n.apd table input[type='checkbox']:disabled {\n  cursor: default;\n}\n@media (forced-colors: active) {\n  .apd table input[type='checkbox'] {\n    appearance: auto;\n  }\n  .apd table input[type='checkbox']:after {\n    display: none;\n  }\n}\n.apd table tr.off td:not(:first-child):not(:last-child) {\n  color: var(--dim);\n  opacity: 0.7;\n}\n.apd table tr.off input:not([type='checkbox']) {\n  text-decoration: line-through;\n}\n.apd .picker {\n  flex: none;\n}\n.apd .method-picker {\n  width: 110px;\n  border-right: 1px solid var(--line);\n}\n.apd .picker button.pick,\n.apd .picker-list button {\n  display: flex;\n  align-items: center;\n  gap: 9px;\n  justify-content: space-between;\n  width: 100%;\n  color: var(--ink);\n  text-align: left;\n}\n.apd .method-picker .pick {\n  height: 100%;\n  border-radius: 9px 0 0 9px;\n  padding: 0 13px;\n}\n.apd :is(.picker, .rt-menu, .prefs-confirm) {\n  --paper: var(--dsw-alias-bg-overlay);\n  --chosen: color-mix(in srgb, var(--ink) 7%, var(--paper));\n}\n.apd[data-scheme='light'] :is(.picker, .rt-menu, .prefs-confirm) {\n  --paper: white;\n}\n.apd .picker .pick,\n.apd .picker .picker-list {\n  background: var(--paper);\n}\n.apd .picker button.pick:is(:hover, [aria-expanded='true']):not(:disabled) {\n  background: var(--chosen);\n}\n.apd .formats {\n  display: flex;\n  align-items: center;\n  flex: 1;\n  min-width: 0;\n  gap: 15px;\n  overflow-x: auto;\n  scrollbar-width: thin;\n  padding: 3px 1px;\n}\n.apd .formats label {\n  display: inline-flex;\n  gap: 6px;\n  align-items: center;\n  cursor: pointer;\n  white-space: nowrap;\n  color: var(--dim);\n  font-size: 12px;\n}\n.apd .formats label:has(:checked),\n.apd .formats label:hover {\n  color: var(--ink);\n}\n.apd .formats input[type='radio'] {\n  appearance: auto;\n  accent-color: var(--blue);\n  margin: 0;\n  width: 14px;\n  height: 14px;\n  cursor: pointer;\n}\n.apd .formats label:has(:disabled) {\n  cursor: default;\n  opacity: 0.65;\n}\n.apd .formats input:focus-visible {\n  outline-offset: 1px;\n}\n.apd .picker svg {\n  flex: none;\n}\n.apd .pick svg {\n  color: var(--dim);\n  transition: transform var(--ease);\n}\n.apd .pick[aria-expanded='true'] svg {\n  transform: rotate(180deg);\n}\n.apd .picker-list {\n  position: fixed;\n  inset: auto;\n  margin: 0;\n  padding: 5px;\n  overflow: auto;\n  overscroll-behavior: contain;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 11px;\n  background: var(--dsw-alias-bg-overlay);\n  box-shadow: 0 6px 24px color-mix(in srgb, var(--ink) 14%, transparent);\n  font: inherit;\n}\n.apd :is(.picker-list, .rt-menu) button {\n  min-height: 35px;\n  border-radius: 7px;\n  padding: 7px 10px;\n  font-size: 13px;\n}\n.apd .picker-list button:is([aria-selected='true'], :hover:not(:disabled)),\n.apd .rt-menu button:is([aria-current='true'], :hover:not(:disabled)) {\n  background: var(--chosen);\n  color: var(--ink);\n}\n.apd .picker-list button:focus-visible {\n  outline: 1px solid var(--blue);\n  outline-offset: -1px;\n}\n.apd .picker-list svg {\n  color: var(--blue);\n}\n.apd .picker-list small {\n  flex: 1;\n  color: var(--dim);\n  text-align: right;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  font: 11px var(--mono);\n}\n.apd .picker-list button:not([aria-selected='true']) small {\n  margin-right: 25px;\n}\n.apd [data-verb] {\n  font: 650 13px/1.5 var(--mono);\n  letter-spacing: 0.025em;\n  color: var(--verb);\n}\n@container (max-width:620px) {\n  .apd .method-picker {\n    width: 93px;\n  }\n  .apd .method-picker button.pick {\n    padding: 0 8px;\n    gap: 3px;\n  }\n  .apd .body-picker button.pick {\n    min-width: 100px;\n  }\n}\n.apd .prefs {\n  max-width: 740px;\n  margin: auto;\n  padding: clamp(16px, 4cqw, 42px);\n}\n.apd .prefs h1 {\n  font-size: 19px;\n  font-weight: 600;\n  margin: 18px 0 8px;\n}\n.apd .prefs p {\n  color: var(--dim);\n  margin: 6px 0 20px;\n}\n.apd .setting {\n  padding: 12px 16px;\n  display: flex;\n  align-items: center;\n  gap: 20px;\n}\n.apd .setting + .setting {\n  border-top: 1px solid var(--line);\n}\n.apd .prefs .danger {\n  color: var(--dsw-alias-state-error-primary);\n  background: color-mix(in srgb, currentColor 7%, transparent);\n}\n.apd .prefs .danger:hover:not(:disabled) {\n  color: var(--dsw-alias-state-error-primary);\n  background: color-mix(in srgb, currentColor 14%, transparent);\n}\n.apd .prefs-confirm {\n  margin: auto;\n  width: min(380px, calc(100vw - 32px));\n  padding: 22px 24px 20px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 14px;\n  color: var(--ink);\n  background: var(--paper);\n  font: inherit;\n  box-shadow:\n    0 12px 42px rgb(0 0 0 / 14%),\n    0 2px 6px rgb(0 0 0 / 5%);\n}\n.apd .prefs-confirm::backdrop {\n  background: rgb(15 18 25 / 24%);\n}\n.apd .prefs-confirm > strong {\n  font-size: 16px;\n  font-weight: 600;\n}\n.apd .prefs-confirm p {\n  margin: 8px 0 22px;\n  font-size: 13px;\n  line-height: 1.7;\n}\n.apd .prefs-confirm > div {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n}\n.apd .prefs-confirm button {\n  min-width: 68px;\n  padding: 7px 14px;\n  border-radius: 8px;\n  font-size: 13px;\n  font-weight: 500;\n}\n.apd .prefs-confirm button:first-child {\n  color: var(--ink);\n  background: var(--chosen);\n}\n.apd .prefs-confirm button:first-child:hover {\n  background: color-mix(in srgb, var(--ink) 11%, var(--paper));\n}\n.apd .prefs-confirm button.confirm-action {\n  color: var(--dsw-alias-bg-base);\n  background: var(--blue);\n}\n.apd .prefs-confirm button.confirm-action:hover:not(:disabled) {\n  color: var(--dsw-alias-bg-base);\n  background: color-mix(in srgb, var(--blue) 88%, var(--ink));\n}\n.apd .timeout-field {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  color: var(--dim);\n}\n.apd .timeout-field input {\n  width: 82px;\n  border-radius: 8px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  padding: 6px 8px;\n  background: var(--soft);\n  color: var(--ink);\n  text-align: center;\n}\n.apd .timeout-field input:focus {\n  outline: none;\n  border-color: var(--focus);\n  box-shadow: 0 0 0 3px var(--halo);\n}\n.apd .timeout-field input[aria-invalid='true'] {\n  border-color: var(--dsw-alias-state-error-primary);\n}\n.apd .setting div {\n  flex: 1;\n}\n.apd .prefs .setting-title {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n}\n.apd .prefs .setting-title > strong {\n  font-weight: 400;\n}\n.apd .prefs button.switch {\n  width: 42px;\n  height: 24px;\n  display: flex;\n  align-items: center;\n  border-radius: 9px;\n  padding: 3px;\n  --track: color-mix(in srgb, var(--ink) 16%, var(--dsw-alias-bg-base));\n  background: var(--track);\n  box-shadow: inset 0 0 0 1px var(--line);\n}\n.apd[data-scheme='dark'] .prefs button.switch[aria-checked='false'] {\n  --track: color-mix(in srgb, var(--ink) 23%, var(--dsw-alias-bg-base));\n}\n.apd .prefs button.switch[aria-checked='true'] {\n  --track: color-mix(in srgb, var(--blue) 78%, var(--dsw-alias-bg-base));\n  box-shadow: none;\n}\n.apd[data-scheme='dark'] .prefs button.switch[aria-checked='true'] {\n  --track: color-mix(in srgb, var(--blue) 85%, var(--ink));\n}\n.apd .prefs button.switch:hover:not(:disabled) {\n  box-shadow: 0 0 0 4px color-mix(in srgb, var(--track) 18%, transparent);\n}\n.apd .prefs button.switch:focus-visible {\n  outline-offset: 3px;\n}\n.apd .switch-thumb {\n  display: grid;\n  place-items: center;\n  width: 18px;\n  height: 18px;\n  border-radius: 6px;\n  background: var(--dsw-alias-bg-base);\n  color: var(--blue);\n  box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 18%, transparent);\n  transition: transform var(--ease);\n}\n.apd[data-scheme='dark'] .switch-thumb {\n  background: var(--ink);\n  color: var(--dsw-alias-bg-base);\n  box-shadow: none;\n}\n.apd .switch-thumb svg {\n  opacity: 0;\n  transition: opacity var(--ease);\n}\n.apd .switch[aria-checked='true'] .switch-thumb {\n  transform: translateX(18px);\n}\n.apd .switch[aria-checked='true'] .switch-thumb svg {\n  opacity: 1;\n}\n@media (forced-colors: active) {\n  .apd .prefs button.switch {\n    outline: 1px solid ButtonText;\n  }\n  .apd .prefs .switch .switch-thumb {\n    forced-color-adjust: none;\n    background: ButtonText;\n    color: ButtonFace;\n  }\n}\n.apd .prefs footer {\n  margin: 14px 2px;\n  min-height: 24px;\n}\n.apd .version {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  color: var(--dim);\n  font-size: 12px;\n  white-space: nowrap;\n}\n.apd .version small {\n  font: 11px var(--mono);\n  padding: 2px 6px;\n  border-radius: 6px;\n  background: var(--soft);\n}\n@media (forced-colors: active) {\n  .apd :is(input, select, textarea):focus {\n    outline: 2px solid Highlight !important;\n    outline-offset: -3px;\n  }\n}\n";
 
 // src/client/Settings.js
 function Settings({
@@ -1042,7 +1044,7 @@ function Settings({
           { className: "version" },
           (0, import_react4.createElement)(Icon, { size: 15, stroke: "currentColor" }),
           t("title"),
-          (0, import_react4.createElement)("small", null, "v1.2.0")
+          (0, import_react4.createElement)("small", null, "v1.3.0")
         )
       )
     )
@@ -1054,8 +1056,95 @@ var import_react6 = require("react");
 
 // src/client/RequestTable.js
 var import_react5 = require("react");
-function RequestTable({ t, name, f, change, busy, store, masked, button, visible, setEditingKey }) {
+
+// src/shared/draft.js
+var toolName = "curvo_create_request";
+var placeholder = "<REPLACE_ME>";
+function missingCredential([key, value, enabled2]) {
+  return enabled2 !== false && sensitive(key) && value.includes(placeholder);
+}
+async function cardKey(sessionId, callId) {
+  const bytes = new TextEncoder().encode(JSON.stringify([sessionId, callId]));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+function completedDrafts(rows) {
+  const cards = /* @__PURE__ */ new Map();
+  function visit(block) {
+    if (block?.kind === "tool-result" && !block.isError && block.call?.name === toolName && block.callId) {
+      cards.set(block.callId, block);
+    }
+    for (const child of block?.subCalls ?? []) visit(child);
+  }
+  for (const row of rows) visit(row.root);
+  return [...cards.values()];
+}
+var invalid = () => {
+  throw Error(
+    "Invalid Curvo draft. Use an absolute HTTP(S) URL, supported method and example values only."
+  );
+};
+function prepareDraft(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) invalid();
+  const { url, method = "GET", headers = [], body, title = "" } = input;
+  if (typeof url !== "string" || url.length > 8192 || !methods.includes(method) || typeof title !== "string" || title.length > 80 || /[\r\n]/.test(title))
+    invalid();
+  if (!Array.isArray(headers) || headers.length > 64 || body !== void 0 && (typeof body !== "string" || body.includes("\0")))
+    invalid();
+  if (body !== void 0 && ["GET", "HEAD"].includes(method)) invalid();
+  let omitted = 0;
+  const rows = headers.map((row) => {
+    if (typeof row?.key !== "string" || typeof row.value !== "string" || !row.key.trim() || /[:\r\n]/.test(row.key) || /[\r\n\0]/.test(row.value))
+      invalid();
+    if (sensitive(row.key)) {
+      omitted++;
+      return [row.key.trim(), placeholder];
+    }
+    return [row.key.trim(), row.value];
+  });
+  const text = encode({ method, url, headers: rows, body, explicit: body === "" });
+  if (new TextEncoder().encode(text).length > 65536) invalid();
+  let parsed;
+  try {
+    parsed = parse(text);
+  } catch {
+    invalid();
+  }
+  for (const key of parsed.url.searchParams.keys()) if (sensitive(key)) invalid();
+  return {
+    text,
+    title: title.trim(),
+    method,
+    origin: parsed.url.origin,
+    path: parsed.url.pathname.split("/").map((s) => s.length > 24 || sensitive(s) || s.includes("@") ? "…" : s).join("/").slice(0, 96),
+    headerCount: rows.length,
+    hasBody: body !== void 0,
+    omitted
+  };
+}
+
+// src/client/RequestTable.js
+function RequestTable({
+  t,
+  name,
+  f,
+  change,
+  busy,
+  store,
+  masked,
+  button,
+  visible,
+  setEditingKey,
+  note
+}) {
   const rows = f[name];
+  const firstMissing = (0, import_react5.useRef)(null);
+  const missing = name === "headers" && note === "missingCredential" ? rows.findIndex(missingCredential) : -1;
+  (0, import_react5.useLayoutEffect)(() => {
+    if (missing < 0) return;
+    firstMissing.current?.focus();
+    firstMissing.current?.select();
+  }, [missing]);
   const update = (next) => change(name === "query" ? { query: next, url: withParams(f.url, next) } : { headers: next });
   const editable = (r) => name === "query" || !isManaged(r[0]);
   const candidates = rows.filter(editable), count = candidates.filter(enabled).length;
@@ -1079,6 +1168,8 @@ function RequestTable({ t, name, f, change, busy, store, masked, button, visible
         "td",
         null,
         (0, import_react5.createElement)("input", {
+          ref: j === 1 && missing === i ? firstMissing : void 0,
+          "aria-invalid": j === 1 && missing === i || void 0,
           value: pair[j],
           type: masked && name === "headers" && j === 1 && sensitive(pair[0]) ? "password" : "text",
           autoComplete: "off",
@@ -1172,6 +1263,55 @@ function headerVisibility(rows, expanded, editing) {
 }
 
 // src/client/RequestPanel.js
+function BodyEditor({ area, body, json, busy, label, change, syncRef }) {
+  const backdrop = (0, import_react6.useRef)(null);
+  const [composing, setComposing] = (0, import_react6.useState)(false);
+  const highlight2 = json && body.length > 0 && body.length <= 65536 && !composing;
+  const paint = (0, import_react6.useMemo)(() => {
+    if (!highlight2) return null;
+    const tokens = jsonTokens(body.replace(/\r\n?/g, "\n"));
+    if (tokens.length > 6e3) return null;
+    return tokens.map(
+      ([type, value], i) => type ? (0, import_react6.createElement)("span", { key: i, className: "tok-" + type }, value) : value
+    );
+  }, [body, highlight2]);
+  function sync() {
+    const el = area.current, layer = backdrop.current;
+    if (!el || !layer) return;
+    layer.style.width = el.clientWidth + "px";
+    layer.scrollTop = el.scrollTop;
+    layer.scrollLeft = el.scrollLeft;
+  }
+  (0, import_react6.useLayoutEffect)(() => {
+    if (!paint) return;
+    syncRef.current = sync;
+    const observer = new ResizeObserver(sync);
+    observer.observe(area.current);
+    sync();
+    return () => {
+      observer.disconnect();
+      syncRef.current = null;
+    };
+  }, [!!paint]);
+  (0, import_react6.useLayoutEffect)(sync, [paint]);
+  return (0, import_react6.createElement)(
+    "div",
+    { className: "body-editor" + (paint ? " tree painted" : "") },
+    paint && (0, import_react6.createElement)("pre", { ref: backdrop, "aria-hidden": true, className: "code" }, paint, "​"),
+    (0, import_react6.createElement)("textarea", {
+      ref: area,
+      value: body,
+      readOnly: busy,
+      placeholder: label,
+      spellCheck: false,
+      "aria-label": label,
+      onScroll: sync,
+      onCompositionStart: () => setComposing(true),
+      onCompositionEnd: () => setComposing(false),
+      onChange: (e) => change({ body: e.target.value, explicit: false })
+    })
+  );
+}
 function RequestPanel({
   t,
   cursor,
@@ -1196,6 +1336,7 @@ function RequestPanel({
   copy
 }) {
   const area = (0, import_react6.useRef)(null);
+  const syncRef = (0, import_react6.useRef)(null);
   const [showManaged, setShowManaged] = (0, import_react6.useState)(false);
   const [editingKey, setEditingKey] = (0, import_react6.useState)(null);
   const editableHeaders = f.headers.filter(([key]) => !isManaged(key));
@@ -1213,6 +1354,7 @@ function RequestPanel({
       el.setSelectionRange(saved.start, saved.end);
       el.scrollTop = saved.top;
       el.scrollLeft = saved.left;
+      syncRef.current?.();
     }
     return () => {
       cursor[tab] = {
@@ -1243,16 +1385,17 @@ function RequestPanel({
       }
     },
     onChange: (e) => importCurl(e.target.value)
-  }) : f.issue ? (0, import_react6.createElement)("div", { className: "empty" }, t("invalid")) : tab === "requestBody" ? (0, import_react6.createElement)("textarea", {
-    ref: area,
-    value: f.body,
-    readOnly: busy,
-    placeholder: t("requestBody"),
-    spellCheck: false,
-    "aria-label": t(tab),
-    onChange: (e) => change({ body: e.target.value, explicit: false })
+  }) : f.issue ? (0, import_react6.createElement)("div", { className: "empty" }, t("invalid")) : tab === "requestBody" ? (0, import_react6.createElement)(BodyEditor, {
+    area,
+    syncRef,
+    body: f.body,
+    json: !!bodyPretty || typeOf(f.headers) === "json",
+    busy,
+    label: t(tab),
+    change
   }) : (0, import_react6.createElement)(RequestTable, {
     t,
+    note,
     name: tab === "params" ? "query" : "headers",
     visible,
     setEditingKey,
@@ -1731,6 +1874,107 @@ function copyText(model, i, kind = "value") {
   return kind === "value" && text.startsWith('"') ? JSON.parse(text) : text;
 }
 
+// src/client/share.js
+function responseSource(method, url, title = "") {
+  if (!methods.includes(method)) return null;
+  const safe = (s) => s.length <= 28 && !sensitive(s) && !/(?:bearer|basic\s|\d{7}|[a-z0-9]{20})/i.test(s) && /^[\p{L}\p{N}_ -]+$/u.test(s);
+  let name = title.trim();
+  if (!name || !safe(name)) {
+    try {
+      const segments = new URL(url).pathname.split("/").filter((x) => x && !/^(api|v\d+)$/i.test(x));
+      if (!segments.length || segments.some((x) => !safe(x))) return null;
+      name = segments.slice(-2).join("/");
+    } catch {
+      return null;
+    }
+  }
+  return Object.freeze({ method, name });
+}
+function describe(text) {
+  const value = text.trim();
+  if (value[0] === "[" || value[0] === "{") {
+    let depth = 0, quoted = false, count = 0;
+    for (let i = 0; i < value.length; i++) {
+      const c = value[i];
+      if (quoted && c === "\\") {
+        i++;
+        continue;
+      }
+      if (c === '"') quoted = !quoted;
+      if (quoted) continue;
+      if (c === "[" || c === "{") depth++;
+      else if (c === "]" || c === "}") depth--;
+      else if (c === "," && depth === 1) count++;
+    }
+    if (!/^[\[{]\s*[\]}]/.test(value)) count++;
+    return value[0] === "[" ? `Array[${count}]` : `Object · ${count} ${count === 1 ? "field" : "fields"}`;
+  }
+  return value[0] === '"' ? "String" : value === "null" ? "Null" : /^(true|false)/.test(value) ? "Boolean" : "Number";
+}
+function nodeContent(model, i) {
+  const node = inspectRow(model, i);
+  if (!node) return null;
+  const literal = copyText(model, i, "literal");
+  const text = node.key && !/^[\[{]/.test(literal) ? `{${node.key}: ${literal}}` : literal;
+  return { text, path: copyText(model, i, "path"), json: true, literal };
+}
+function snapshotQuote({ text, path = "", json = false, literal }, source = null) {
+  if (!text?.trim() || text.includes("\0")) return { error: "shareEmpty" };
+  if (text.length > 65536) return { error: "shareLarge" };
+  const body = text.replace(/\r\n?/g, "\n");
+  const kind = json ? "JSON" : "Text";
+  const pathHidden = path.length > 160 || sensitive(path) || /@|%40|\d(?:[ ().+-]*\d){6}|[\w-]{32,}|[\u202a-\u202e\u2066-\u2069]/i.test(path);
+  const location = pathHidden || path === "$" ? "" : path;
+  const shape = json ? describe(literal ?? body) : "Text";
+  const label = `Curvo · ${source ? `${source.method} ${source.name}` : kind}`;
+  const caption = location || (shape.startsWith("Object") ? "Object" : shape);
+  const title = !source && !json ? label : `${label} · ${caption}`;
+  const length = Array.from(body.matchAll(/`{3,}/g)).reduce((n, m) => Math.max(n, m[0].length + 1), 3);
+  const fence = "`".repeat(length);
+  const quote2 = `${title}
+
+${fence}${json ? "json" : "text"}
+${body}
+${fence}`;
+  const bytes = new TextEncoder().encode(quote2).length;
+  if (bytes > 65536) return { error: "shareLarge" };
+  const sensitive2 = pathHidden || /password|authorization|cookie|token|secret|api[-_]?key|bearer\s|@/i.test(quote2);
+  const summary = Object.freeze({
+    label: title === label ? "Curvo ·" : `${label} ·`,
+    title: title === label ? "Curvo" : label,
+    detail: shape === caption ? void 0 : shape,
+    body: caption
+  });
+  return Object.freeze({
+    body,
+    path: pathHidden ? "" : path,
+    pathHidden,
+    json,
+    quote: quote2,
+    title,
+    source,
+    shape,
+    caption,
+    sensitive: sensitive2,
+    large: bytes > 16384,
+    summary
+  });
+}
+function addQuote(source, target, snapshot) {
+  if (!target?.key || !snapshot?.quote) return "shareUnavailable";
+  try {
+    const live = source.getSnapshot();
+    if (live !== target || live.props?.sessionId !== target.key) return "shareChanged";
+    const session = live.hooks?.session?.getSnapshot();
+    if (!session || session.removed || session.openState !== "open" || session.sessionId !== target.key)
+      return "shareUnavailable";
+    if (live.hooks?.input?.getSnapshot()?.phase !== "plain") return "shareBusy";
+    return live.props.inputActions?.insertQuote(snapshot.quote, snapshot.summary) === true ? null : "shareBusy";
+  } catch {
+    return "shareUnavailable";
+  }
+}
+
 // src/client/JsonView.js
 function RowCopy({ model, i, copy, t, openMenu, active, navigate }) {
   const [done, setDone] = (0, import_react8.useState)(false);
@@ -1782,7 +2026,7 @@ function highlight(line, ranges = []) {
     return kind ? (0, import_react8.createElement)("span", { className: "tok-" + kind, key: i }, parts) : parts;
   });
 }
-function JsonView({ pretty, t, wrap, toolbar, ui, copy, busy }) {
+function JsonView({ pretty, t, wrap, toolbar, ui, copy, busy, share }) {
   const model = (0, import_react8.useMemo)(() => indexJson(pretty), [pretty]);
   const [menu, setMenu] = (0, import_react8.useState)(null);
   (0, import_react8.useLayoutEffect)(() => {
@@ -1828,6 +2072,21 @@ function JsonView({ pretty, t, wrap, toolbar, ui, copy, busy }) {
           },
           t("inspect" + kind)
         )
+      ),
+      share && (0, import_react8.createElement)(
+        "button",
+        {
+          type: "button",
+          role: "menuitem",
+          tabIndex: -1,
+          className: "rt-separate",
+          onClick: () => {
+            closeMenu(true);
+            share(nodeContent(model, menu.i));
+          }
+        },
+        symbol(glyphs.share, 15),
+        t("share")
       )
     );
   }
@@ -2091,6 +2350,7 @@ function JsonView({ pretty, t, wrap, toolbar, ui, copy, busy }) {
 
 // src/client/ResponsePanel.js
 function ResponsePanel({
+  share,
   t,
   result,
   previousResponse,
@@ -2188,12 +2448,15 @@ function ResponsePanel({
         active === "pretty" ? "copiedPretty" : active === "headers" ? "copiedResponseHeaders" : result.truncated ? "copiedPartial" : "copiedRaw"
       ),
       { disabled: !content }
-    )
+    ),
+    active !== "headers" && button("share", () => share({ text: content, json: spec.ext === "json" }), {
+      disabled: busy || !content?.trim() || !!spec.blocked
+    })
   );
   const body = result ? (0, import_react9.createElement)(
     "div",
     { className: "response-content", inert: busy ? true : void 0 },
-    active === "pretty" ? (0, import_react9.createElement)(JsonView, { pretty, t, wrap, toolbar, ui, copy, busy }) : toolbar(),
+    active === "pretty" ? (0, import_react9.createElement)(JsonView, { pretty, t, wrap, toolbar, ui, copy, busy, share: spec.blocked ? null : share }) : toolbar(),
     result.truncated && active === "raw" && (0, import_react9.createElement)("div", { className: "alert warn" }, t("truncated")),
     active !== "pretty" && (0, import_react9.createElement)(
       "pre",
@@ -2233,6 +2496,122 @@ function ResponsePanel({
   );
 }
 
+// src/client/ShareDialog.js
+var import_react10 = require("react");
+
+// src/client/share.css
+var share_default = ".apd .curvo-share {\n  width: min(488px, calc(100vw - 28px));\n  max-height: 85dvh;\n  overflow: auto;\n  overscroll-behavior: contain;\n  padding: clamp(16px, 4vw, 22px);\n}\n.apd .curvo-share[open] {\n  display: flex;\n  flex-direction: column;\n}\n.apd .curvo-share header {\n  flex: none;\n  flex-wrap: nowrap;\n  gap: 9px;\n  font-size: 16px;\n}\n.apd .curvo-share header > svg {\n  color: var(--blue);\n}\n.apd .curvo-share header strong {\n  font-weight: 600;\n}\n.apd .curvo-share button.share-close {\n  display: grid;\n  place-items: center;\n  margin: 0 -5px 0 auto;\n  min-width: 28px;\n  height: 28px;\n  padding: 0;\n  color: var(--dim);\n}\n.apd .curvo-share button.share-close:hover:not(:disabled) {\n  color: var(--ink);\n  background: var(--chosen);\n}\n.apd .curvo-share p {\n  margin: 10px 0 0;\n  font-size: 12px;\n  line-height: 1.55;\n  color: var(--dim);\n  overflow-wrap: anywhere;\n}\n.apd .curvo-share .share-session {\n  display: flex;\n  gap: 10px;\n  margin: 12px 0 14px;\n  align-items: baseline;\n}\n.apd .share-session span {\n  flex: none;\n}\n.apd .share-session b {\n  color: var(--ink);\n  font-size: 13px;\n  font-weight: 500;\n  max-height: 4.5em;\n  overflow: auto;\n}\n.apd .curvo-share .share-preview {\n  min-height: 94px;\n  max-height: 42dvh;\n  border-radius: 10px;\n  background: var(--paper);\n}\n.apd .share-meta {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  padding: 8px 13px;\n  font-size: 12px;\n  background: color-mix(in srgb, var(--ink) 4%, var(--paper));\n  border-bottom: 1px solid var(--line);\n}\n.apd .share-meta [data-verb] {\n  font-size: 11px;\n}\n.apd .share-meta .share-origin {\n  min-width: 0;\n  overflow-wrap: anywhere;\n  font-weight: 500;\n}\n.apd .share-preview .share-path {\n  display: block;\n  flex: none;\n  color: var(--dim);\n  padding: 8px 14px 0;\n  font: 12px/1.5 var(--mono);\n  overflow: auto;\n  max-height: 4.5em;\n  overflow-wrap: anywhere;\n  user-select: text;\n}\n.apd .share-meta small {\n  margin-left: auto;\n  white-space: nowrap;\n  font-variant-numeric: tabular-nums;\n}\n.apd .curvo-share pre.code {\n  flex: 1 1 auto;\n  min-height: 40px;\n  padding: 6px 14px 12px;\n  font: 12px/1.65 var(--mono);\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  overscroll-behavior: contain;\n  scrollbar-width: thin;\n}\n.apd .curvo-share p.warn {\n  color: var(--dsw-alias-state-warn-primary);\n}\n.apd .curvo-share p.bad {\n  color: var(--dsw-alias-state-error-primary);\n}\n.apd .curvo-share > div {\n  margin-top: 18px;\n  flex-wrap: wrap;\n}\n";
+
+// src/client/ShareDialog.js
+function ShareDialog({ t, ctx, preview, close }) {
+  const ref = (0, import_react10.useRef)(null), committed = (0, import_react10.useRef)(false);
+  const [error, setError] = (0, import_react10.useState)("");
+  const { target, name, snapshot } = preview;
+  const source = snapshot.pathHidden ? t("shareSelection") : snapshot.path && snapshot.path !== "$" ? snapshot.path : t("shareFull");
+  const content = (0, import_react10.useMemo)(() => {
+    if (!snapshot.json || snapshot.large) return snapshot.body;
+    return jsonTokens(snapshot.body).map(
+      ([kind, text], i) => kind ? (0, import_react10.createElement)("span", { key: i, className: "tok-" + kind }, text) : text
+    );
+  }, [snapshot]);
+  (0, import_react10.useLayoutEffect)(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  function confirm() {
+    if (committed.current) return;
+    committed.current = true;
+    const problem = addQuote(ctx.uiSession.adapter.current, target, snapshot);
+    if (problem) {
+      committed.current = false;
+      setError(problem);
+      return;
+    }
+    ref.current.close();
+    try {
+      ctx.layout.selectPanel(null);
+      close();
+    } catch {
+      ref.current.showModal();
+      setError("shareInserted");
+    }
+  }
+  return (0, import_react10.createElement)(
+    "dialog",
+    {
+      ref,
+      className: "prefs-confirm curvo-share",
+      "aria-labelledby": "curvo-share-title",
+      "aria-describedby": "curvo-share-target curvo-share-notice" + (snapshot.sensitive ? " curvo-share-warning" : "") + (snapshot.large ? " curvo-share-long" : ""),
+      onCancel: close,
+      onKeyDown: (e) => e.stopPropagation()
+    },
+    (0, import_react10.createElement)("style", null, share_default),
+    (0, import_react10.createElement)(
+      "header",
+      null,
+      symbol(glyphs.share, 18),
+      (0, import_react10.createElement)("strong", { id: "curvo-share-title" }, t("share")),
+      (0, import_react10.createElement)(
+        "button",
+        { type: "button", className: "share-close", "aria-label": t("shareClose"), onClick: close },
+        symbol(glyphs.findClose)
+      )
+    ),
+    (0, import_react10.createElement)(
+      "p",
+      { className: "share-session", id: "curvo-share-target" },
+      (0, import_react10.createElement)("span", null, t("shareTarget")),
+      (0, import_react10.createElement)("b", { title: name }, name)
+    ),
+    (0, import_react10.createElement)(
+      "section",
+      { className: "share-preview tree", "aria-label": source },
+      (0, import_react10.createElement)(
+        "div",
+        { className: "share-meta" },
+        snapshot.source && (0, import_react10.createElement)("b", { "data-verb": snapshot.source.method }, snapshot.source.method),
+        (0, import_react10.createElement)(
+          "span",
+          { className: "share-origin", title: snapshot.title },
+          snapshot.source?.name || (snapshot.json ? "JSON" : t("shareText"))
+        ),
+        (snapshot.source || snapshot.json) && (0, import_react10.createElement)("small", null, snapshot.shape)
+      ),
+      (0, import_react10.createElement)("code", { className: "share-path", title: snapshot.title }, snapshot.title),
+      (0, import_react10.createElement)("pre", { tabIndex: 0, className: "code" }, content)
+    ),
+    (0, import_react10.createElement)("p", { id: "curvo-share-notice" }, t("shareNotice")),
+    snapshot.sensitive && (0, import_react10.createElement)(
+      "p",
+      { id: "curvo-share-warning", className: "warn" },
+      t(snapshot.pathHidden ? "sharePathHidden" : "shareSensitive")
+    ),
+    snapshot.large && (0, import_react10.createElement)("p", { id: "curvo-share-long", className: "warn" }, t("shareLong")),
+    error && (0, import_react10.createElement)("p", { role: "alert", className: "bad" }, t(error)),
+    (0, import_react10.createElement)(
+      "div",
+      null,
+      (0, import_react10.createElement)(
+        "button",
+        { type: "button", onClick: close },
+        t(error === "shareInserted" ? "shareClose" : "dismissAction")
+      ),
+      error !== "shareInserted" && (0, import_react10.createElement)(
+        "button",
+        {
+          type: "button",
+          className: "confirm-action",
+          disabled: !!error && error !== "shareBusy",
+          onClick: confirm
+        },
+        t(error === "shareBusy" ? "shareRetry" : "shareConfirm")
+      )
+    )
+  );
+}
+
 // src/client/store.js
 async function vault(action2, ref, headers, tabId = "primary") {
   const r = await fetch("/curvo/send", {
@@ -2244,7 +2623,8 @@ async function vault(action2, ref, headers, tabId = "primary") {
   if (!r.ok) throw Error("storage");
   return r.json();
 }
-function latest(storage, transfer = vault, canPersist = () => true) {
+function latest(storage, transfer = vault, canPersist = () => true, onClear = () => {
+}) {
   const key = "dsh.curvo.request.v2", responseKey = "dsh.curvo.response.v2", previous = "dsh.curvo.latest.v1", legacy = "dsh.api-desk.latest.v1", config2 = "dsh.curvo.settings.v1", listeners = /* @__PURE__ */ new Set();
   let scheduled = null, delay, storedResult = null;
   const defaults = {
@@ -2307,15 +2687,16 @@ function latest(storage, transfer = vault, canPersist = () => true) {
       }
       return;
     }
-    const hidden = keep ? f.headers.filter((row) => enabled(row) && sensitive(row[0])) : [];
-    const clean = keep && hidden.length ? encode({ ...f, headers: f.headers.filter(([k]) => !sensitive(k)) }) : keep ? text : "";
+    const privateRow = ([key2, value]) => sensitive(key2) && value !== placeholder;
+    const hidden = keep ? f.headers.filter((row) => enabled(row) && privateRow(row)) : [];
+    const clean = keep && hidden.length ? encode({ ...f, headers: f.headers.filter((row) => !privateRow(row)) }) : keep ? text : "";
     const nextRef = hidden.length && prefs.secrets ? ref || crypto.randomUUID() : null;
     const record = { text: clean, ref: nextRef, excluded: !!hidden.length && !nextRef };
     if (nextRef)
-      record.secretPositions = f.headers.filter((row) => enabled(row) || !sensitive(row[0])).flatMap(([name], i) => sensitive(name) ? [i] : []);
+      record.secretPositions = f.headers.filter((row) => enabled(row) || !privateRow(row)).flatMap((row, i) => privateRow(row) ? [i] : []);
     if (keep) {
       record.offQuery = inactiveRows(f.query);
-      record.offHeaders = inactiveRows(f.headers.filter(([k]) => !sensitive(k)));
+      record.offHeaders = inactiveRows(f.headers.filter((row) => !privateRow(row)));
     }
     state.excluded = record.excluded;
     if (ref && !nextRef) sync("clear", ref);
@@ -2504,7 +2885,9 @@ function latest(storage, transfer = vault, canPersist = () => true) {
     },
     edit,
     clear() {
-      if (!pending) save("", null, "", false, null, true);
+      if (pending) return;
+      onClear();
+      save("", null, "", false, null, true);
     },
     toggleRows(form, name, on, index) {
       const rows = form[name].map((row, i) => {
@@ -2558,10 +2941,16 @@ var INDEX = "index";
 function copyIndex(index) {
   if (!index || !Array.isArray(index.tabs) || !index.tabs.length) return null;
   const ids = /* @__PURE__ */ new Set();
-  const tabs = index.tabs.map(({ id: id2, title, tab, view }) => {
+  const tabs = index.tabs.map(({ id: id2, title, tab, view, draftId }) => {
     if (typeof id2 !== "string" || !id2 || ids.has(id2)) throw Error("Invalid Curvo tab ID");
     ids.add(id2);
-    return { id: id2, title, tab, view };
+    return {
+      id: id2,
+      title,
+      tab,
+      view,
+      ...typeof draftId === "string" && /^[a-f0-9]{64}$/.test(draftId) ? { draftId } : {}
+    };
   });
   return { tabs, active: ids.has(index.active) ? index.active : tabs[0].id };
 }
@@ -2762,7 +3151,7 @@ function sharedLayout(local) {
 }
 function createWorkspace({ local, transfer = vault, open = openTabStorage }) {
   let tabs = [], active, anchor = "primary", db, restore = false, failed = false, disposed = false, loading = true, migrating = false, unavailable = false;
-  let snapshot = { loading: true }, undo = null, undoTimer, placeholder;
+  let snapshot = { loading: true }, undo = null, undoTimer, placeholder2;
   const listeners = /* @__PURE__ */ new Set(), shared = sharedLayout(local), pendingCleanup = /* @__PURE__ */ new Set();
   const notify = () => {
     if (disposed) return;
@@ -2809,7 +3198,16 @@ function createWorkspace({ local, transfer = vault, open = openTabStorage }) {
   }
   function saveIndex() {
     if (restore)
-      db.setIndex({ active, tabs: tabs.map(({ id: id2, title, tab, view }) => ({ id: id2, title, tab, view })) });
+      db.setIndex({
+        active,
+        tabs: tabs.map(({ id: id2, title, tab, view, draftId, store }) => ({
+          id: id2,
+          title,
+          tab,
+          view,
+          ...draftId && store.read().prefs.remember ? { draftId } : {}
+        }))
+      });
   }
   function changed() {
     saveIndex();
@@ -2842,11 +3240,18 @@ function createWorkspace({ local, transfer = vault, open = openTabStorage }) {
         }
         return transfer(op, ref, headers, id2);
       },
-      () => !unavailable && (restore || id2 === anchor)
+      () => !unavailable && (restore || id2 === anchor),
+      () => {
+        if (entry.draftId) {
+          delete entry.draftId;
+          saveIndex();
+        }
+      }
     );
     const entry = {
       id: id2,
       store,
+      draftId: store.read().text && store.read().prefs.remember ? meta.draftId : void 0,
       title: meta.title || "",
       tab: meta.tab || "curl",
       view: meta.view || "pretty",
@@ -2908,7 +3313,7 @@ function createWorkspace({ local, transfer = vault, open = openTabStorage }) {
   function forgetUndo() {
     clearTimeout(undoTimer);
     undo = null;
-    placeholder = null;
+    placeholder2 = null;
   }
   function retire(entry) {
     entry.store.discard();
@@ -2940,13 +3345,13 @@ function createWorkspace({ local, transfer = vault, open = openTabStorage }) {
     tabs = tabs.filter((x) => !ids.includes(x.id));
     removed.forEach(retire);
     if (!tabs.length) {
-      placeholder = make();
-      tabs.push(placeholder);
+      placeholder2 = make();
+      tabs.push(placeholder2);
     }
     if (!current()) active = tabs[Math.min(pos, tabs.length - 1)].id;
     current().unread = null;
     if (undo.owner) anchor = null;
-    if (placeholder && !restore && !unavailable && !anchor) adopt(placeholder);
+    if (placeholder2 && !restore && !unavailable && !anchor) adopt(placeholder2);
     undoTimer = setTimeout(() => {
       forgetUndo();
       notify();
@@ -2964,16 +3369,16 @@ function createWorkspace({ local, transfer = vault, open = openTabStorage }) {
   }
   function reopen() {
     if (!undo) return;
-    const blank = placeholder && tabs.includes(placeholder) && !placeholder.store.read().text && !placeholder.store.read().busy && !placeholder.store.read().result && !placeholder.title;
+    const blank = placeholder2 && tabs.includes(placeholder2) && !placeholder2.store.read().text && !placeholder2.store.read().busy && !placeholder2.store.read().result && !placeholder2.title;
     if (tabs.length + undo.entries.length - (blank ? 1 : 0) > 10) return "rtLimit";
     if (blank) {
-      tabs = tabs.filter((x) => x !== placeholder);
-      retire(placeholder);
+      tabs = tabs.filter((x) => x !== placeholder2);
+      retire(placeholder2);
     }
     let selected, restoredOwner;
     for (const item of undo.entries) {
       const entry = make({ title: item.title, tab: item.tab, view: item.view });
-      entry.draftId = item.draftId;
+      if (item.draftId && !tabs.some((x) => x.draftId === item.draftId)) entry.draftId = item.draftId;
       entry.ui = item.ui;
       tabs.splice(item.pos, 0, entry);
       entry.store.restoreSnapshot(item.state);
@@ -3277,49 +3682,58 @@ var verbs_default = ":is(.apd, .curvo-draft) [data-verb='GET'] {\n  --verb: #137
 var css = main_default + "\n" + tabs_default + "\n" + verbs_default;
 function Panel(props) {
   const { workspace, t } = props;
-  const snapshot = (0, import_react10.useSyncExternalStore)(workspace.subscribe, workspace.read);
-  if (snapshot.loading) return (0, import_react10.createElement)("div", { role: "status" }, t("loading"));
-  return (0, import_react10.createElement)(Workbench, { ...props, snapshot, entry: workspace.current() });
+  const snapshot = (0, import_react11.useSyncExternalStore)(workspace.subscribe, workspace.read);
+  if (snapshot.loading) return (0, import_react11.createElement)("div", { role: "status" }, t("loading"));
+  return (0, import_react11.createElement)(Workbench, { ...props, snapshot, entry: workspace.current() });
 }
-function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
+function Workbench({ useTheme, useSessions, t, workspace, snapshot, entry, ctx }) {
+  const [preview, setPreview] = (0, import_react11.useState)(null);
+  const sessions = useSessions((s) => s.byId);
+  function share(data) {
+    const target = ctx.uiSession?.adapter?.current?.getSnapshot();
+    if (!target?.key || !target.props?.inputActions) return notify("shareUnavailable", "", true);
+    const snapshot2 = snapshotQuote(data, result?.quoteSource);
+    if (snapshot2.error) return notify(snapshot2.error, "", true);
+    setPreview({ target, name: sessions[target.key]?.displayTitle || target.key, snapshot: snapshot2 });
+  }
   const { store } = entry;
   const scheme = useTheme((snapshot2) => snapshot2.active.colorScheme);
-  (0, import_react10.useSyncExternalStore)(
+  (0, import_react11.useSyncExternalStore)(
     (fn) => ctx.locale.subscribe(fn),
     () => ctx.locale.getSnapshot()
   );
-  const { text, form, result, previousResponse, error, busy, failed, prefs, loading, excluded } = (0, import_react10.useSyncExternalStore)(store.subscribe, store.read);
+  const { text, form, result, previousResponse, error, busy, failed, prefs, loading, excluded } = (0, import_react11.useSyncExternalStore)(store.subscribe, store.read);
   const warning = snapshot.unavailable ? "tabMemoryOnly" : snapshot.failed ? "tabStorageFail" : failed ? "failed" : excluded && workspace.canPersist(entry) ? "redacted" : null;
   const limits = t("limits").replace("%s", String(prefs.timeout));
-  (0, import_react10.useEffect)(() => () => store.flush(), [store]);
-  const [settings, setSettings] = (0, import_react10.useState)(false), [revealedId, setRevealedId] = (0, import_react10.useState)(null);
+  (0, import_react11.useEffect)(() => () => store.flush(), [store]);
+  const [settings, setSettings] = (0, import_react11.useState)(false), [revealedId, setRevealedId] = (0, import_react11.useState)(null);
   const reveal = revealedId === entry.id;
   const setReveal = (show) => setRevealedId(show ? entry.id : null);
-  const [full, maximize] = (0, import_react10.useState)(false);
-  const f = (0, import_react10.useMemo)(() => form || decode(text), [form, text]);
+  const [full, maximize] = (0, import_react11.useState)(false);
+  const f = (0, import_react11.useMemo)(() => form || decode(text), [form, text]);
   const masked = prefs.mask && !reveal, privateCurl = !!text && (f.headers.some(([k]) => sensitive(k)) || !!f.issue && /(cookie|authorization|token|api[-_]?key|secret|password|(?:^|\s)-b)/i.test(text));
   const { tab, view } = entry;
   const setTab = (value) => workspace.view(entry, "tab", value);
   const setView = (value) => workspace.view(entry, "view", value);
-  const [wrap, setWrap] = (0, import_react10.useState)(snapshot.shared.wrap), [note, setNote] = (0, import_react10.useState)("");
-  (0, import_react10.useEffect)(() => {
+  const [wrap, setWrap] = (0, import_react11.useState)(snapshot.shared.wrap), [note, setNote] = (0, import_react11.useState)("");
+  (0, import_react11.useEffect)(() => {
     snapshot.shared.wrap = wrap;
   }, [wrap]);
-  const [confirmIds, askClose] = (0, import_react10.useState)(null);
-  const addressRef = (0, import_react10.useRef)(null);
-  (0, import_react10.useEffect)(() => {
+  const [confirmIds, askClose] = (0, import_react11.useState)(null);
+  const addressRef = (0, import_react11.useRef)(null);
+  (0, import_react11.useEffect)(() => {
     if (entry.focus && addressRef.current) {
       addressRef.current.focus();
       entry.focus = false;
     }
   }, [entry, settings, loading]);
-  const pretty = (0, import_react10.useMemo)(() => result && !result.truncated ? format(result.raw) : null, [result]);
-  const bodyPretty = (0, import_react10.useMemo)(() => format(f.body), [f.body]);
+  const pretty = (0, import_react11.useMemo)(() => result && !result.truncated ? format(result.raw) : null, [result]);
+  const bodyPretty = (0, import_react11.useMemo)(() => format(f.body), [f.body]);
   const active = view === "pretty" && !pretty ? "raw" : view, content = active === "pretty" ? pretty : result?.[active];
-  const spec = (0, import_react10.useMemo)(() => exportSpec(result, active), [result, active]);
-  const [toast, setToast] = (0, import_react10.useState)(null);
-  const timer = (0, import_react10.useRef)(), sequence = (0, import_react10.useRef)(0);
-  (0, import_react10.useEffect)(
+  const spec = (0, import_react11.useMemo)(() => exportSpec(result, active), [result, active]);
+  const [toast, setToast] = (0, import_react11.useState)(null);
+  const timer = (0, import_react11.useRef)(), sequence = (0, import_react11.useRef)(0);
+  (0, import_react11.useEffect)(
     () => () => {
       sequence.current++;
       clearTimeout(timer.current);
@@ -3331,10 +3745,10 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
     setToast({ key, detail, failed: failed2 });
     timer.current = setTimeout(() => setToast(null), detail || failed2 ? 3500 : 2200);
   }
-  const feedback = toast && (0, import_react10.createElement)(
+  const feedback = toast && (0, import_react11.createElement)(
     "div",
     { className: "curvo-toast", role: toast.failed ? "alert" : "status", "aria-atomic": true },
-    (0, import_react10.createElement)(
+    (0, import_react11.createElement)(
       "svg",
       {
         className: toast.failed ? "bad" : "good",
@@ -3348,11 +3762,11 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
         strokeLinejoin: "round",
         "aria-hidden": true
       },
-      (0, import_react10.createElement)("path", { d: toast.failed ? "M12 5v9m0 5v.1" : glyphs.started })
+      (0, import_react11.createElement)("path", { d: toast.failed ? "M12 5v9m0 5v.1" : glyphs.started })
     ),
-    (0, import_react10.createElement)("div", null, t(toast.key), toast.detail && (0, import_react10.createElement)("small", null, toast.detail))
+    (0, import_react11.createElement)("div", null, t(toast.key), toast.detail && (0, import_react11.createElement)("small", null, toast.detail))
   );
-  const space = (0, import_react10.createElement)("span", { className: "space" });
+  const space = (0, import_react11.createElement)("span", { className: "space" });
   const button = action.bind(null, t);
   const warn = (key) => setNote(key);
   function edit(s, next) {
@@ -3387,6 +3801,11 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
       return warn(f.issue);
     }
     if (!f.url) return warn("urlError");
+    if (f.headers.some(missingCredential)) {
+      maximize(false);
+      setTab("requestHeaders");
+      return warn("missingCredential");
+    }
     if (f.headers.filter(enabled).some(([k, v]) => !k.trim() && v)) {
       setTab("requestHeaders");
       return warn("missing");
@@ -3397,6 +3816,7 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
     }
     const ac = workspace.start(entry);
     if (!ac) return notify("concurrentLimit", "", true);
+    const quoteSource = responseSource(f.method, f.url, entry.title);
     warn("");
     try {
       const r = await fetch("/curvo/send", {
@@ -3413,7 +3833,7 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
           null,
           t(data.error || "network").replace("%s", String(prefs.timeout)) + " " + (data.code || "")
         );
-      else store.finish(ac, { ...data, exportStem: exportStem(f.url) });
+      else store.finish(ac, { ...data, exportStem: exportStem(f.url), quoteSource });
     } catch {
       store.finish(ac, null, t(ac.signal.aborted ? "stopped" : "network"));
     }
@@ -3482,9 +3902,9 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
       askClose({ ids, reason: action2 === "close" ? "closePending" : "closeMany" });
     else workspace.close(ids);
   }
-  if (loading) return (0, import_react10.createElement)("div", { role: "status" }, t("loading"));
+  if (loading) return (0, import_react11.createElement)("div", { role: "status" }, t("loading"));
   if (settings)
-    return (0, import_react10.createElement)(Settings, {
+    return (0, import_react11.createElement)(Settings, {
       t,
       store: {
         configure: workspace.configure,
@@ -3515,16 +3935,16 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
       setReveal
     });
   const sample = samples.get;
-  const address = (0, import_react10.createElement)(
+  const address = (0, import_react11.createElement)(
     "div",
     { className: "address" },
-    (0, import_react10.createElement)(Picker, {
+    (0, import_react11.createElement)(Picker, {
       t,
       value: f.method,
       disabled: busy || !!f.issue,
       onChange: (method) => change({ method })
     }),
-    (0, import_react10.createElement)("input", {
+    (0, import_react11.createElement)("input", {
       ref: addressRef,
       key: entry.id,
       value: f.url,
@@ -3555,11 +3975,12 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
       }
     })
   );
-  return (0, import_react10.createElement)(
+  return (0, import_react11.createElement)(
     "div",
     { className: "apd", "data-scheme": scheme },
-    (0, import_react10.createElement)("style", null, css),
-    (0, import_react10.createElement)(
+    (0, import_react11.createElement)("style", null, css),
+    preview && (0, import_react11.createElement)(ShareDialog, { t, ctx, preview, close: () => setPreview(null) }),
+    (0, import_react11.createElement)(
       "article",
       {
         onKeyDown: (e) => {
@@ -3573,14 +3994,14 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
           }
         }
       },
-      (0, import_react10.createElement)(
+      (0, import_react11.createElement)(
         "header",
         null,
-        (0, import_react10.createElement)(Icon, {}),
-        (0, import_react10.createElement)("h1", null, t("title")),
-        (0, import_react10.createElement)("small", { className: "slogan", lang: "en", title: t("tagline") }, t("slogan")),
+        (0, import_react11.createElement)(Icon, {}),
+        (0, import_react11.createElement)("h1", null, t("title")),
+        (0, import_react11.createElement)("small", { className: "slogan", lang: "en", title: t("tagline") }, t("slogan")),
         space,
-        warning && (0, import_react10.createElement)(
+        warning && (0, import_react11.createElement)(
           "small",
           { role: "status", className: warning === "redacted" ? "warn" : "bad", title: t(warning) },
           t(warning)
@@ -3593,8 +4014,8 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
           setSettings(true);
         })
       ),
-      (0, import_react10.createElement)(RequestTabs, { t, tabs, active: entry.id, onAction: tabsAction }),
-      (0, import_react10.createElement)(
+      (0, import_react11.createElement)(RequestTabs, { t, tabs, active: entry.id, onAction: tabsAction }),
+      (0, import_react11.createElement)(
         "div",
         { className: "bar" },
         address,
@@ -3604,10 +4025,10 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
           title: limits
         })
       ),
-      (0, import_react10.createElement)(
+      (0, import_react11.createElement)(
         Split,
         { t, full, shared: snapshot.shared },
-        (0, import_react10.createElement)(RequestPanel, {
+        (0, import_react11.createElement)(RequestPanel, {
           key: entry.id,
           cursor: entry.cursor,
           t,
@@ -3631,7 +4052,8 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
           space,
           copy
         }),
-        (0, import_react10.createElement)(ResponsePanel, {
+        (0, import_react11.createElement)(ResponsePanel, {
+          share,
           key: `response-${entry.id}-${entry.responseRevision}`,
           ui: entry.ui,
           previousResponse,
@@ -3657,11 +4079,11 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
           feedback
         })
       ),
-      (0, import_react10.createElement)(
+      (0, import_react11.createElement)(
         "footer",
         null,
-        note && (0, import_react10.createElement)("b", { role: "status", className: "bad" }, t(note)),
-        confirmIds ? (0, import_react10.createElement)(
+        note && (0, import_react11.createElement)("b", { role: "status", className: "bad" }, t(note)),
+        confirmIds ? (0, import_react11.createElement)(
           "span",
           { className: "tab-notice", role: "alert" },
           t(confirmIds.reason),
@@ -3670,7 +4092,7 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
             askClose(null);
           }),
           button("cancel", () => askClose(null))
-        ) : snapshot.undo ? (0, import_react10.createElement)(
+        ) : snapshot.undo ? (0, import_react11.createElement)(
           "span",
           { className: "tab-notice", role: "status" },
           t("closedTabs"),
@@ -3681,7 +4103,7 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
           })
         ) : null,
         space,
-        (0, import_react10.createElement)("span", null, limits)
+        (0, import_react11.createElement)("span", null, limits)
       )
     )
   );
@@ -3689,6 +4111,31 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
 
 // src/client/messages.js
 var messages = {
+  share: ["添加到会话", "Add to chat"],
+  missingCredential: [
+    "请先填写或停用含占位符的敏感请求头。",
+    "Fill in or disable the sensitive header before sending."
+  ],
+  sharePathHidden: [
+    "已隐藏可能包含敏感信息的路径，请检查正文。",
+    "Potentially sensitive path omitted. Check the content."
+  ],
+  shareSelection: ["所选节点", "Selected node"],
+  shareFull: ["完整响应正文", "Full response body"],
+  shareText: ["文本", "Text"],
+  shareClose: ["关闭", "Close"],
+  shareConfirm: ["添加引用", "Add quote"],
+  shareRetry: ["重试", "Retry"],
+  shareTarget: ["目标会话", "Conversation"],
+  shareNotice: ["仅添加到草稿，不会自动发送。", "Adds a quote to your draft without sending it."],
+  shareSensitive: ["可能包含敏感信息，请仔细检查。", "Possible sensitive data. Review before adding."],
+  shareLong: ["内容较长，建议只选择需要的字段。", "Large quote. Consider selecting a smaller field."],
+  shareLarge: ["引用超过 64 KiB，请选择更小的节点。", "Quote exceeds 64 KiB. Select a smaller node."],
+  shareEmpty: ["没有可添加的文本。", "No text to add."],
+  shareUnavailable: ["请先打开一个可编辑的聊天会话。", "Open an editable conversation first."],
+  shareChanged: ["目标会话已变化，请重新选择。", "Conversation changed. Select the content again."],
+  shareBusy: ["暂时无法添加引用，请稍后重试。", "Couldn’t add the quote. Try again shortly."],
+  shareInserted: ["已添加，请手动返回会话。", "Quote added. Return to the conversation manually."],
   draftPreparing: ["Curvo · 正在准备草稿…", "Curvo · Preparing draft…"],
   draftInvalid: [
     "Curvo · 草稿不可用，请检查地址、方法及参数。",
@@ -3959,64 +4406,7 @@ var tabMessages = {
 };
 
 // src/client/DraftCard.js
-var import_react11 = require("react");
-
-// src/shared/draft.js
-var toolName = "curvo_create_request";
-function completedDrafts(rows) {
-  const cards = /* @__PURE__ */ new Map();
-  function visit(block) {
-    if (block?.kind === "tool-result" && !block.isError && block.call?.name === toolName && block.callId) {
-      cards.set(block.callId, block);
-    }
-    for (const child of block?.subCalls ?? []) visit(child);
-  }
-  for (const row of rows) visit(row.root);
-  return [...cards.values()];
-}
-var invalid = () => {
-  throw Error(
-    "Invalid Curvo draft. Use an absolute HTTP(S) URL, supported method and example values only."
-  );
-};
-function prepareDraft(input) {
-  if (!input || typeof input !== "object" || Array.isArray(input)) invalid();
-  const { url, method = "GET", headers = [], body, title = "" } = input;
-  if (typeof url !== "string" || url.length > 8192 || !methods.includes(method) || typeof title !== "string" || title.length > 80 || /[\r\n]/.test(title))
-    invalid();
-  if (!Array.isArray(headers) || headers.length > 64 || body !== void 0 && (typeof body !== "string" || body.includes("\0")))
-    invalid();
-  if (body !== void 0 && ["GET", "HEAD"].includes(method)) invalid();
-  let omitted = 0;
-  const rows = headers.map((row) => {
-    if (typeof row?.key !== "string" || typeof row.value !== "string" || !row.key.trim() || /[:\r\n]/.test(row.key) || /[\r\n\0]/.test(row.value))
-      invalid();
-    if (sensitive(row.key)) {
-      omitted++;
-      return [row.key.trim(), "<REPLACE_ME>"];
-    }
-    return [row.key.trim(), row.value];
-  });
-  const text = encode({ method, url, headers: rows, body, explicit: body === "" });
-  if (new TextEncoder().encode(text).length > 65536) invalid();
-  let parsed;
-  try {
-    parsed = parse(text);
-  } catch {
-    invalid();
-  }
-  for (const key of parsed.url.searchParams.keys()) if (sensitive(key)) invalid();
-  return {
-    text,
-    title: title.trim(),
-    method,
-    origin: parsed.url.origin,
-    path: parsed.url.pathname.split("/").map((s) => s.length > 24 || sensitive(s) || s.includes("@") ? "…" : s).join("/").slice(0, 96),
-    headerCount: rows.length,
-    hasBody: body !== void 0,
-    omitted
-  };
-}
+var import_react12 = require("react");
 
 // src/client/draft.css
 var draft_default = ".curvo-draft {\n  box-sizing: border-box;\n  width: min(100%, 480px);\n  margin: 6px 0;\n  padding: 14px 16px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 12px;\n  background: var(--dsw-alias-bg-layer-1);\n  color: var(--dsw-alias-label-primary);\n  font: 13px/1.5 system-ui;\n  overflow-wrap: anywhere;\n}\n.curvo-draft :is(.cd-head, .cd-name, .cd-actions) {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n.curvo-draft .cd-head {\n  font-weight: 600;\n}\n.curvo-draft :is(small, .cd-head span) {\n  font-weight: 400;\n  font-size: 12px;\n  color: var(--dsw-alias-label-secondary);\n}\n.curvo-draft .cd-head span {\n  margin-left: auto;\n}\n.curvo-draft .cd-name {\n  margin: 12px 0 3px;\n}\n.curvo-draft .cd-name [data-verb] {\n  font:\n    650 12px/1.5 ui-monospace,\n    monospace;\n  letter-spacing: 0.025em;\n  color: var(--verb);\n}\n.curvo-draft .cd-copy {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n}\n.curvo-draft .cd-done {\n  color: var(--dsw-alias-state-success-primary);\n}\n.curvo-draft .cd-origin {\n  font:\n    12px/1.6 ui-monospace,\n    monospace;\n  margin-bottom: 5px;\n}\n.curvo-draft .cd-actions {\n  justify-content: space-between;\n  margin-top: 12px;\n}\n.curvo-draft button {\n  cursor: pointer;\n  font: inherit;\n  color: inherit;\n  background: transparent;\n  border: 0;\n  border-radius: 7px;\n  padding: 6px 10px;\n}\n.curvo-draft button:last-child {\n  color: var(--dsw-alias-bg-base);\n  background: var(--dsw-alias-label-primary);\n}\n.curvo-draft button:hover {\n  opacity: 0.78;\n}\n";
@@ -4024,12 +4414,12 @@ var draft_default = ".curvo-draft {\n  box-sizing: border-box;\n  width: min(100
 // src/client/DraftCard.js
 function DraftTail({ useChat, useTheme, turn, sessionId, ctx, t, workspace }) {
   const source = useChat((s) => s.nodes.turnDataSource(turn.turn, "tool-call"));
-  const rows = (0, import_react11.useSyncExternalStore)(
+  const rows = (0, import_react12.useSyncExternalStore)(
     (fn) => source.subscribe(fn),
     () => source.getSnapshot()
   );
   return completedDrafts(rows).map(
-    (block) => (0, import_react11.createElement)(DraftCard, {
+    (block) => (0, import_react12.createElement)(DraftCard, {
       key: block.callId,
       useTheme,
       block,
@@ -4043,13 +4433,13 @@ function DraftTail({ useChat, useTheme, turn, sessionId, ctx, t, workspace }) {
 }
 function DraftCard({ ctx, t, workspace, block, sessionId, callId, useTheme }) {
   const scheme = useTheme((s) => s.active.colorScheme);
-  (0, import_react11.useSyncExternalStore)(
+  (0, import_react12.useSyncExternalStore)(
     (fn) => ctx.locale.subscribe(fn),
     () => ctx.locale.getSnapshot()
   );
-  const [note, setNote] = (0, import_react11.useState)("");
-  const [copied, setCopied] = (0, import_react11.useState)(0);
-  (0, import_react11.useEffect)(() => {
+  const [note, setNote] = (0, import_react12.useState)("");
+  const [copied, setCopied] = (0, import_react12.useState)(0);
+  (0, import_react12.useEffect)(() => {
     if (!copied) return;
     const timer = setTimeout(() => setCopied(0), 2e3);
     return () => clearTimeout(timer);
@@ -4060,9 +4450,17 @@ function DraftCard({ ctx, t, workspace, block, sessionId, callId, useTheme }) {
       draft = prepareDraft(JSON.parse(block.call.argsRaw));
   } catch {
   }
-  if (!draft) return (0, import_react11.createElement)("small", { role: "status" }, t("draftInvalid"));
-  function open() {
-    const error = workspace.openDraft(JSON.stringify([sessionId, callId]), draft);
+  if (!draft) return (0, import_react12.createElement)("small", { role: "status" }, t("draftInvalid"));
+  async function open(e) {
+    const button = e.currentTarget;
+    let key;
+    try {
+      key = await cardKey(sessionId, callId);
+    } catch {
+      return setNote("draftInvalid");
+    }
+    if (!button.isConnected) return;
+    const error = workspace.openDraft(key, draft);
     if (error) return setNote(error);
     try {
       ctx.layout.selectPanel("curvo");
@@ -4080,29 +4478,29 @@ function DraftCard({ ctx, t, workspace, block, sessionId, callId, useTheme }) {
       setNote("draftCopyFailed");
     }
   }
-  return (0, import_react11.createElement)(
+  return (0, import_react12.createElement)(
     "section",
     { className: "curvo-draft", "data-scheme": scheme },
-    (0, import_react11.createElement)("style", null, draft_default + "\n" + verbs_default),
-    (0, import_react11.createElement)("div", { className: "cd-head" }, (0, import_react11.createElement)(Icon, { size: 16 }), "Curvo", (0, import_react11.createElement)("span", null, t("draftReady"))),
-    (0, import_react11.createElement)(
+    (0, import_react12.createElement)("style", null, draft_default + "\n" + verbs_default),
+    (0, import_react12.createElement)("div", { className: "cd-head" }, (0, import_react12.createElement)(Icon, { size: 16 }), "Curvo", (0, import_react12.createElement)("span", null, t("draftReady"))),
+    (0, import_react12.createElement)(
       "div",
       { className: "cd-name" },
-      (0, import_react11.createElement)("b", { "data-verb": draft.method }, draft.method),
-      (0, import_react11.createElement)("strong", null, draft.title || t("draftName"))
+      (0, import_react12.createElement)("b", { "data-verb": draft.method }, draft.method),
+      (0, import_react12.createElement)("strong", null, draft.title || t("draftName"))
     ),
-    (0, import_react11.createElement)("div", { className: "cd-origin" }, draft.origin + draft.path),
-    (0, import_react11.createElement)(
+    (0, import_react12.createElement)("div", { className: "cd-origin" }, draft.origin + draft.path),
+    (0, import_react12.createElement)(
       "small",
       null,
       t("requestHeaders") + " · " + draft.headerCount,
       draft.hasBody ? "   /   " + t("requestBody") : "",
       draft.omitted ? " · " + t("draftMasked") : ""
     ),
-    (0, import_react11.createElement)(
+    (0, import_react12.createElement)(
       "div",
       { className: "cd-actions" },
-      (0, import_react11.createElement)(
+      (0, import_react12.createElement)(
         "button",
         {
           type: "button",
@@ -4110,7 +4508,7 @@ function DraftCard({ ctx, t, workspace, block, sessionId, callId, useTheme }) {
           onClick: copy,
           "aria-label": t(copied ? "copiedCurl" : "draftCopy")
         },
-        (0, import_react11.createElement)(
+        (0, import_react12.createElement)(
           "svg",
           {
             width: 15,
@@ -4124,20 +4522,20 @@ function DraftCard({ ctx, t, workspace, block, sessionId, callId, useTheme }) {
             "aria-hidden": true,
             className: copied ? "cd-done" : void 0
           },
-          (0, import_react11.createElement)("path", { d: copied ? glyphs.started : glyphs.copy })
+          (0, import_react12.createElement)("path", { d: copied ? glyphs.started : glyphs.copy })
         ),
         t("draftCopy")
       ),
-      (0, import_react11.createElement)("button", { type: "button", onClick: open }, t("draftOpen"), " ↗")
+      (0, import_react12.createElement)("button", { type: "button", onClick: open }, t("draftOpen"), " ↗")
     ),
-    note && (0, import_react11.createElement)("small", { role: "status" }, t(note))
+    note && (0, import_react12.createElement)("small", { role: "status" }, t(note))
   );
 }
 
 // src/client/index.js
 var id = "curvo";
 var index_default = {
-  inject: ["slots", "locale", "layout"],
+  inject: ["slots", "locale", "layout", "uiSession"],
   apply(ctx) {
     for (const [i, lang] of ["zh", "en"].entries())
       ctx.effect(
@@ -4159,7 +4557,7 @@ var index_default = {
       "conversation.chat.turnTail",
       () => ctx.slots.register(
         { name: "conversation.chat.turnTail", id: "curvo-drafts", order: 30 },
-        (props) => (0, import_react12.createElement)(DraftTail, { ...props, ctx, t, workspace })
+        (props) => (0, import_react13.createElement)(DraftTail, { ...props, ctx, t, workspace })
       )
     );
     ctx.slots.inject(
@@ -4170,7 +4568,7 @@ var index_default = {
       "main",
       () => ctx.slots.register(
         { name: "main", key: id },
-        (props) => (0, import_react12.createElement)(Panel, { ...props, t, workspace, ctx })
+        (props) => (0, import_react13.createElement)(Panel, { ...props, t, workspace, ctx })
       )
     );
   }

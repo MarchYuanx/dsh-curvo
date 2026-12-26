@@ -51,6 +51,52 @@ function fixture({ fresh = false } = {}) {
   }
   return { open, local, rows, vault, db, transfer }
 }
+test('reimport plus undo keeps the new card owner and the independent edited copy', async (t) => {
+  const { open } = fixture(),
+    w = await open()
+  t.after(() => w.dispose())
+  const d = { title: 'Demo', text: request(1) }
+  w.openDraft('card', d)
+  const a = w.current()
+  a.store.edit(request(2))
+  w.close([a.id])
+  w.openDraft('card', d)
+  const b = w.current()
+  w.reopen()
+  assert.equal(w.current().store.read().text, request(2))
+  w.openDraft('card', d)
+  assert.equal(w.current(), b)
+  assert.equal(w.read().tabs.filter((x) => x.draftId === 'card').length, 1)
+})
+test('clearing a card releases the association without replacing subsequent edits', async (t) => {
+  const w = await fixture().open()
+  t.after(() => w.dispose())
+  const d = { title: 'Demo', text: request(1) }
+  w.openDraft('card', d)
+  const a = w.current()
+  a.store.clear()
+  a.store.edit(request(3))
+  w.openDraft('card', d)
+  assert.notEqual(w.current(), a)
+  assert.equal(a.store.read().text, request(3))
+})
+test('saved draft association survives restart without storing chat identifiers', async (t) => {
+  const { open, db } = fixture({ fresh: true }),
+    w = await open(),
+    d = { title: 'Demo', text: request(1) },
+    key = 'a'.repeat(64)
+  w.openDraft(key, d)
+  w.current().store.edit(request(2))
+  await w.settled()
+  w.dispose()
+  const next = await open()
+  t.after(() => next.dispose())
+  next.openDraft(key, d)
+  assert.equal(next.read().tabs.length, 2)
+  assert.equal(next.current().store.read().text, request(2))
+  next.configure('remember', false)
+  assert(!JSON.stringify(db.getIndex()).includes(key))
+})
 test('split ratio persists independently of tabs and resets to 40 percent', async () => {
   const { open, local } = fixture()
   const first = await open()

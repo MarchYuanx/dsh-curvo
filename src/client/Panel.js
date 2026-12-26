@@ -8,6 +8,9 @@ import { Split } from './Split.js'
 import { Settings } from './Settings.js'
 import { RequestPanel } from './RequestPanel.js'
 import { ResponsePanel } from './ResponsePanel.js'
+import { ShareDialog } from './ShareDialog.js'
+import { snapshotQuote, responseSource } from './share.js'
+import { missingCredential } from '../shared/draft.js'
 import { RequestTabs } from './RequestTabs.js'
 import { autoTitle } from './workspace.js'
 import { samples } from './samples.js'
@@ -21,7 +24,16 @@ function Panel(props) {
   if (snapshot.loading) return h('div', { role: 'status' }, t('loading'))
   return h(Workbench, { ...props, snapshot, entry: workspace.current() })
 }
-function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
+function Workbench({ useTheme, useSessions, t, workspace, snapshot, entry, ctx }) {
+  const [preview, setPreview] = useState(null)
+  const sessions = useSessions((s) => s.byId)
+  function share(data) {
+    const target = ctx.uiSession?.adapter?.current?.getSnapshot()
+    if (!target?.key || !target.props?.inputActions) return notify('shareUnavailable', '', true)
+    const snapshot = snapshotQuote(data, result?.quoteSource)
+    if (snapshot.error) return notify(snapshot.error, '', true)
+    setPreview({ target, name: sessions[target.key]?.displayTitle || target.key, snapshot })
+  }
   const { store } = entry
   const scheme = useTheme((snapshot) => snapshot.active.colorScheme)
   useSyncExternalStore(
@@ -146,6 +158,11 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
       return warn(f.issue)
     }
     if (!f.url) return warn('urlError')
+    if (f.headers.some(missingCredential)) {
+      maximize(false)
+      setTab('requestHeaders')
+      return warn('missingCredential')
+    }
     if (f.headers.filter(enabled).some(([k, v]) => !k.trim() && v)) {
       setTab('requestHeaders')
       return warn('missing')
@@ -156,6 +173,7 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
     }
     const ac = workspace.start(entry)
     if (!ac) return notify('concurrentLimit', '', true)
+    const quoteSource = responseSource(f.method, f.url, entry.title)
     warn('')
     try {
       const r = await fetch('/curvo/send', {
@@ -172,7 +190,7 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
           null,
           t(data.error || 'network').replace('%s', String(prefs.timeout)) + ' ' + (data.code || ''),
         )
-      else store.finish(ac, { ...data, exportStem: exportStem(f.url) })
+      else store.finish(ac, { ...data, exportStem: exportStem(f.url), quoteSource })
     } catch {
       store.finish(ac, null, t(ac.signal.aborted ? 'stopped' : 'network'))
     }
@@ -331,6 +349,7 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
     'div',
     { className: 'apd', 'data-scheme': scheme },
     h('style', null, css),
+    preview && h(ShareDialog, { t, ctx, preview, close: () => setPreview(null) }),
     h(
       'article',
       {
@@ -405,6 +424,7 @@ function Workbench({ useTheme, t, workspace, snapshot, entry, ctx }) {
           copy,
         }),
         h(ResponsePanel, {
+          share,
           key: `response-${entry.id}-${entry.responseRevision}`,
           ui: entry.ui,
           previousResponse,

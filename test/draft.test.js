@@ -4,6 +4,9 @@ import { prepareDraft, toolName } from '../src/shared/draft.js'
 import * as drafts from '../src/shared/draft.js'
 import { draftTool } from '../src/host/draftTool.js'
 import { createWorkspace } from '../src/client/workspace.js'
+import { latest } from '../src/client/store.js'
+import { cardKey, missingCredential } from '../src/shared/draft.js'
+import { decode } from '../src/client/request.js'
 import { parse } from '../src/shared/curl.js'
 const input = {
   url: 'https://example.test/posts?q=one&q=two',
@@ -59,6 +62,46 @@ test('agent only prepares a bounded summary and editable request', async () => {
     { headers: [{ key: 'bad:name', value: 'example' }] },
   ])
     assert.throws(() => prepareDraft({ ...input, ...change }))
+})
+test('unfilled enabled header must not reach the HTTP transport', async () => {
+  const { send } = await import('../src/host/index.js')
+  const stub = globalThis.fetch
+  let calls = 0
+  try {
+    globalThis.fetch = async () => {
+      calls++
+      return new Response('ok')
+    }
+    await assert.rejects(send(prepareDraft(input).text), (err) => err.desk === 'missingCredential')
+    assert.equal(calls, 0)
+  } finally {
+    globalThis.fetch = stub
+  }
+})
+test('card keys are stable but scoped to one conversation', async () => {
+  const id = await cardKey('demo', 'call')
+  assert.match(id, /^[a-f0-9]{64}$/)
+  assert.equal(await cardKey('demo', 'call'), id)
+  assert.notEqual(await cardKey('another', 'call'), id)
+})
+test('placeholder survives restart, real sensitive values are excluded, disabled rows do not block', () => {
+  const map = new Map(),
+    local = () => ({
+      getItem: (k) => map.get(k),
+      setItem: (k, v) => map.set(k, v),
+      removeItem: (k) => map.delete(k),
+    })
+  const w = latest(local)
+  w.edit(prepareDraft(input).text + " -H 'Cookie: sample=private-demo'")
+  w.flush()
+  w.dispose()
+  const restored = latest(local)
+  const f = decode(restored.read().text)
+  assert(!restored.read().text.includes('private-demo'))
+  assert(f.headers.some(missingCredential))
+  restored.toggleRows(f, 'headers', false, f.headers.findIndex(missingCredential))
+  assert(!restored.read().form.headers.some(missingCredential))
+  restored.dispose()
 })
 test('explicit import is isolated, repeatable and respects the tab cap', async (t) => {
   const local = {

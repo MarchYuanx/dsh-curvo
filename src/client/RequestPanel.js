@@ -1,9 +1,60 @@
-import { createElement as h, useLayoutEffect, useRef, useState } from 'react'
+import { createElement as h, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { jsonTokens } from './json.js'
 import { enabled, isType, headerText, typeOf } from './request.js'
 import { isManaged } from '../shared/curl.js'
 import { BodyFormats } from './Picker.js'
 import { RequestTable } from './RequestTable.js'
 import { headerVisibility } from './navigation.js'
+function BodyEditor({ area, body, json, busy, label, change, syncRef }) {
+  const backdrop = useRef(null)
+  const [composing, setComposing] = useState(false)
+  const highlight = json && body.length > 0 && body.length <= 65536 && !composing
+  const paint = useMemo(() => {
+    if (!highlight) return null
+    const tokens = jsonTokens(body.replace(/\r\n?/g, '\n'))
+    if (tokens.length > 6000) return null
+    return tokens.map(([type, value], i) =>
+      type ? h('span', { key: i, className: 'tok-' + type }, value) : value,
+    )
+  }, [body, highlight])
+  function sync() {
+    const el = area.current,
+      layer = backdrop.current
+    if (!el || !layer) return
+    layer.style.width = el.clientWidth + 'px'
+    layer.scrollTop = el.scrollTop
+    layer.scrollLeft = el.scrollLeft
+  }
+  useLayoutEffect(() => {
+    if (!paint) return
+    syncRef.current = sync
+    const observer = new ResizeObserver(sync)
+    observer.observe(area.current)
+    sync()
+    return () => {
+      observer.disconnect()
+      syncRef.current = null
+    }
+  }, [!!paint])
+  useLayoutEffect(sync, [paint])
+  return h(
+    'div',
+    { className: 'body-editor' + (paint ? ' tree painted' : '') },
+    paint && h('pre', { ref: backdrop, 'aria-hidden': true, className: 'code' }, paint, '\u200b'),
+    h('textarea', {
+      ref: area,
+      value: body,
+      readOnly: busy,
+      placeholder: label,
+      spellCheck: false,
+      'aria-label': label,
+      onScroll: sync,
+      onCompositionStart: () => setComposing(true),
+      onCompositionEnd: () => setComposing(false),
+      onChange: (e) => change({ body: e.target.value, explicit: false }),
+    }),
+  )
+}
 function RequestPanel({
   t,
   cursor,
@@ -28,6 +79,7 @@ function RequestPanel({
   copy,
 }) {
   const area = useRef(null)
+  const syncRef = useRef(null)
   const [showManaged, setShowManaged] = useState(false)
   const [editingKey, setEditingKey] = useState(null)
   const editableHeaders = f.headers.filter(([key]) => !isManaged(key))
@@ -47,6 +99,7 @@ function RequestPanel({
       el.setSelectionRange(saved.start, saved.end)
       el.scrollTop = saved.top
       el.scrollLeft = saved.left
+      syncRef.current?.()
     }
     return () => {
       cursor[tab] = {
@@ -91,17 +144,18 @@ function RequestPanel({
         : f.issue
           ? h('div', { className: 'empty' }, t('invalid'))
           : tab === 'requestBody'
-            ? h('textarea', {
-                ref: area,
-                value: f.body,
-                readOnly: busy,
-                placeholder: t('requestBody'),
-                spellCheck: false,
-                'aria-label': t(tab),
-                onChange: (e) => change({ body: e.target.value, explicit: false }),
+            ? h(BodyEditor, {
+                area,
+                syncRef,
+                body: f.body,
+                json: !!bodyPretty || typeOf(f.headers) === 'json',
+                busy,
+                label: t(tab),
+                change,
               })
             : h(RequestTable, {
                 t,
+                note,
                 name: tab === 'params' ? 'query' : 'headers',
                 visible,
                 setEditingKey,

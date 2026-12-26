@@ -14,9 +14,9 @@
 
 Curvo is a lightweight API client for **DeepSeek Harness**. Paste a cURL command from your browser, change a header or query parameter, and inspect the JSON response without leaving your workspace.
 
-![Curvo JSON Inspector](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.2.0/docs/screenshots/json.png)
+**Agent Bridge** lets you prepare a request in chat and bring a response back as a quote. You decide when to send the request and what to share.
 
-**JSON Inspector** — Hover over a row in Pretty JSON to copy its value. Right-click for the key, key-value pair or JSON Path. Folded containers copy in full, and numbers retain their original spelling. Use the arrow keys to navigate and fold, Enter to copy and Shift+F10 for the menu.
+![Curvo Agent Bridge in DeepSeek Harness](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.3.0/docs/screenshots/agent-send.png)
 
 Curvo keeps the **request you're editing** separate from the **last response you received**. You can uncheck a parameter, change the request body, or paste a different command while keeping the previous result in view. Editing never sends a request.
 
@@ -30,7 +30,7 @@ In DeepSeek Harness, open **Plugins → Add plugin** and install the [npm packag
 dsh-plugin-curvo
 ```
 
-To pin the first release, use `dsh-plugin-curvo@1.0.0`. Open **Curvo** in the sidebar after installation. Installing the package with `npm install` in a project alone won't register it with Harness.
+To pin this release, use `dsh-plugin-curvo@1.3.0`. Open **Curvo** in the sidebar after installation. Installing the package with `npm install` in a project alone won't register it with Harness.
 
 ### From a local directory
 
@@ -47,9 +47,21 @@ Use this option for development or if your installer only accepts a local direct
 
 The repository includes the built plugin. You don't need to install development dependencies to use it. Keep the directory in place: a local installation links to it.
 
-## Try a request
+## Agent Bridge
 
-![Curvo workspace with a GET request](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.2.0/docs/screenshots/get.png)
+**From chat to Curvo.** Ask the agent: “Prepare a Curvo GET draft for `https://jsonplaceholder.typicode.com/posts?userId=1`.” Choose **Open in Curvo** to edit the draft, or **Copy cURL**. Reopening a linked card keeps your edits. Check the destination, fill in or disable any `<REPLACE_ME>` headers, then choose **Send**.
+
+**From Curvo to chat.** Use **Add to chat** in the response toolbar for the full body, or right-click a node in Pretty JSON. Check the title, content and target conversation, then choose **Add quote**.
+
+![Previewing a Curvo quote](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.3.0/docs/screenshots/add-chat.png)
+
+The quote is added to your draft, not submitted. Add more quotes or type a question such as “Generate a Swift Codable model for this object.”
+
+![Curvo and the agent in conversation](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.3.0/docs/screenshots/agent-receive.png)
+
+> Use sample data in chat. Tool arguments can remain in conversation history. Check names, paths and content for private data. Quotes are limited to 64 KiB; select a smaller node if needed. [Privacy notes](./PRIVACY.md)
+
+## Try a request
 
 Paste this command into the URL bar or the **cURL** tab. It reads one public sample post from JSONPlaceholder and needs no credentials.
 
@@ -68,6 +80,10 @@ Open up to **10 tabs** with **+** and run **5 requests** concurrently. Double-cl
 
 ## Working with Curvo
 
+**JSON Inspector** — Hover over a row in Pretty JSON to copy its value. Right-click for the key, key-value pair or JSON Path. Folded containers copy in full, and numbers retain their original spelling. Use the arrow keys to navigate and fold, Enter to copy and Shift+F10 for the menu.
+
+![Curvo JSON Inspector](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.3.0/docs/screenshots/json.png)
+
 | Task | How it works |
 | --- | --- |
 | Edit a request | Choose `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, or `OPTIONS`. Edit the URL directly or use the **Params** and **Request headers** tables. Uncheck a row to omit it without deleting it. |
@@ -78,7 +94,7 @@ Open up to **10 tabs** with **+** and run **5 requests** concurrently. Double-cl
 
 Imported headers managed by the HTTP client are collapsed by default. Select the hidden count to inspect them. Drag the divider to save your preferred split, or double-click to reset it.
 
-![Editing a POST request in Curvo](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.2.0/docs/screenshots/post.png)
+![Editing a POST request in Curvo](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.3.0/docs/screenshots/post.png)
 
 ### Keyboard shortcuts
 
@@ -92,7 +108,7 @@ Imported headers managed by the HTTP client are collapsed by default. Select the
 ## Local data and privacy
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.2.0/docs/screenshots/settings.png" width="680" alt="Curvo settings for requests, local storage and privacy">
+  <img src="https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.3.0/docs/screenshots/settings.png" width="680" alt="Curvo settings for requests, local storage and privacy">
 </p>
 
 Requests are sent by the local Harness host to the URL you specify. Curvo parses cURL as data; it doesn't run a shell command or read local files referenced by it.

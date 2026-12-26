@@ -1,8 +1,29 @@
-import { createElement as h } from 'react'
+import { createElement as h, useLayoutEffect, useRef } from 'react'
+import { missingCredential } from '../shared/draft.js'
 import { enabled, sensitive, withParams, copyPair, typeOf } from './request.js'
 import { isManaged } from '../shared/curl.js'
-function RequestTable({ t, name, f, change, busy, store, masked, button, visible, setEditingKey }) {
+function RequestTable({
+  t,
+  name,
+  f,
+  change,
+  busy,
+  store,
+  masked,
+  button,
+  visible,
+  setEditingKey,
+  note,
+}) {
   const rows = f[name]
+  const firstMissing = useRef(null)
+  const missing =
+    name === 'headers' && note === 'missingCredential' ? rows.findIndex(missingCredential) : -1
+  useLayoutEffect(() => {
+    if (missing < 0) return
+    firstMissing.current?.focus()
+    firstMissing.current?.select()
+  }, [missing])
   const update = (next) =>
     change(name === 'query' ? { query: next, url: withParams(f.url, next) } : { headers: next })
   const editable = (r) => name === 'query' || !isManaged(r[0])
@@ -30,6 +51,8 @@ function RequestTable({ t, name, f, change, busy, store, masked, button, visible
         'td',
         null,
         h('input', {
+          ref: j === 1 && missing === i ? firstMissing : undefined,
+          'aria-invalid': (j === 1 && missing === i) || undefined,
           value: pair[j],
           type: masked && name === 'headers' && j === 1 && sensitive(pair[0]) ? 'password' : 'text',
           autoComplete: 'off',

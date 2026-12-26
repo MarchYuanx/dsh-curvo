@@ -1,5 +1,5 @@
 import { createElement as h, useState, useEffect, useSyncExternalStore } from 'react'
-import { completedDrafts, prepareDraft } from '../shared/draft.js'
+import { cardKey, completedDrafts, prepareDraft } from '../shared/draft.js'
 import { Icon, glyphs } from './controls.js'
 import verbs from './verbs.css'
 import css from './draft.css'
@@ -45,8 +45,16 @@ function DraftCard({ ctx, t, workspace, block, sessionId, callId, useTheme }) {
     /* An incomplete historical call must not be importable. */
   }
   if (!draft) return h('small', { role: 'status' }, t('draftInvalid'))
-  function open() {
-    const error = workspace.openDraft(JSON.stringify([sessionId, callId]), draft)
+  async function open(e) {
+    const button = e.currentTarget
+    let key
+    try {
+      key = await cardKey(sessionId, callId)
+    } catch {
+      return setNote('draftInvalid')
+    }
+    if (!button.isConnected) return
+    const error = workspace.openDraft(key, draft)
     if (error) return setNote(error)
     try {
       ctx.layout.selectPanel('curvo')

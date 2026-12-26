@@ -120,7 +120,16 @@ export function createWorkspace({ local, transfer = vault, open = openTabStorage
   }
   function saveIndex() {
     if (restore)
-      db.setIndex({ active, tabs: tabs.map(({ id, title, tab, view }) => ({ id, title, tab, view })) })
+      db.setIndex({
+        active,
+        tabs: tabs.map(({ id, title, tab, view, draftId, store }) => ({
+          id,
+          title,
+          tab,
+          view,
+          ...(draftId && store.read().prefs.remember ? { draftId } : {}),
+        })),
+      })
   }
   function changed() {
     saveIndex()
@@ -156,10 +165,17 @@ export function createWorkspace({ local, transfer = vault, open = openTabStorage
         return transfer(op, ref, headers, id)
       },
       () => !unavailable && (restore || id === anchor),
+      () => {
+        if (entry.draftId) {
+          delete entry.draftId
+          saveIndex()
+        }
+      },
     )
     const entry = {
       id,
       store,
+      draftId: store.read().text && store.read().prefs.remember ? meta.draftId : undefined,
       title: meta.title || '',
       tab: meta.tab || 'curl',
       view: meta.view || 'pretty',
@@ -298,7 +314,7 @@ export function createWorkspace({ local, transfer = vault, open = openTabStorage
     let selected, restoredOwner
     for (const item of undo.entries) {
       const entry = make({ title: item.title, tab: item.tab, view: item.view })
-      entry.draftId = item.draftId
+      if (item.draftId && !tabs.some((x) => x.draftId === item.draftId)) entry.draftId = item.draftId
       entry.ui = item.ui
       tabs.splice(item.pos, 0, entry)
       entry.store.restoreSnapshot(item.state)

@@ -1,1 +1,7 @@
-{"meta":{"title":"Curvo","description":"A lightweight API client. Paste Bash cURL in the sidebar, send HTTP(S) requests and copy formatted JSON, raw text or headers. Inline text only. Configurable timeout (default 30 s), 2 MiB preview."}}
+{
+  "meta": {
+    "title": "Curvo",
+    "description": "Open Curvo in the sidebar to import cURL, run HTTP requests in parallel tabs and search JSON responses. Copy values or JSON Paths, ask your agent for a request draft, or right-click a JSON node and choose Add to chat to preview a quote. You send requests and messages manually. Requests and responses are saved locally by default. Response previews are limited to 2 MiB.",
+    "detail": "docs/DETAIL.md"
+  }
+}

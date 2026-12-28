@@ -1044,7 +1044,7 @@ function Settings({
           { className: "version" },
           (0, import_react4.createElement)(Icon, { size: 15, stroke: "currentColor" }),
           t("title"),
-          (0, import_react4.createElement)("small", null, "v1.3.0")
+          (0, import_react4.createElement)("small", null, "v1.3.1")
         )
       )
     )

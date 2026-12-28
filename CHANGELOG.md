@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.1 · Plugin preview
+
+- Updated the English and Chinese plugin descriptions and added a local illustration showing how to quote a JSON field in chat. Refreshed npm keywords and the Agent Bridge guide.
+- 更新插件管理器的中英文介绍，新增本地插画，展示如何将 JSON 字段引用到会话。同步优化 npm 搜索关键词和 Agent Bridge 使用指南。
+
+No changes to requests, sharing or storage. 请求、分享和存储行为不变。
+
 ## 1.3.0 · Agent Bridge
 
 **From chat to API. From JSON to insight.**

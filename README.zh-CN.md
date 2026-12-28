@@ -9,7 +9,7 @@
   <a href="https://github.com/MarchYuanx/dsh-curvo/stargazers"><img src="https://img.shields.io/github/stars/MarchYuanx/dsh-curvo?style=flat" alt="GitHub 星标数"></a>
 </p>
 <p align="center">
-  <a href="./README.md">English</a> · 简体中文 · <a href="./CHANGELOG.md#简体中文">更新日志</a> · <a href="./PRIVACY.md#简体中文">隐私说明</a> · <a href="https://github.com/MarchYuanx/dsh-curvo/issues">问题反馈</a>
+  <a href="./README.md">English</a> · 简体中文 · <a href="./CHANGELOG.md">更新日志</a> · <a href="./PRIVACY.md#简体中文">隐私说明</a> · <a href="https://github.com/MarchYuanx/dsh-curvo/issues">问题反馈</a>
 </p>
 
 Curvo 是一款在 **DeepSeek Harness** 侧栏里使用的轻量级 API 调试工具。把浏览器复制的 cURL 粘贴进来，就能修改请求头和查询参数、发送请求、查看 JSON 响应，不用切换应用。
@@ -30,7 +30,7 @@ Curvo 是一款在 **DeepSeek Harness** 侧栏里使用的轻量级 API 调试�
 dsh-plugin-curvo
 ```
 
-如需指定此版本，输入 `dsh-plugin-curvo@1.3.0`。安装后从侧栏打开 **Curvo**。仅在项目目录中运行 `npm install` 不会将插件注册到 Harness。
+如需指定此版本，输入 `dsh-plugin-curvo@1.3.1`。Curvo 要求 DSH 版本符合 `^0.3.0-rc.5`。安装后从侧栏打开 **Curvo**。仅在项目目录中运行 `npm install` 不会将插件注册到 Harness。
 
 ### 从本地目录安装
 
@@ -49,9 +49,14 @@ dsh-plugin-curvo
 
 ## Agent Bridge
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.3.1/docs/agent-to-curvo.svg" width="48%" alt="在 Curvo 中打开 Agent 准备的请求草稿">
+  <img src="https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.3.1/docs/preview.svg" width="48%" alt="将选中的 JSON 字段作为引用添加到会话">
+</p>
+
 **从会话到 Curvo。** 试着对 Agent 说：「帮我在 Curvo 准备一个 GET 请求，地址是 `https://jsonplaceholder.typicode.com/posts?userId=1`。」点击卡片中的 **在 Curvo 中打开** 编辑草稿，也可以直接 **复制 cURL**。再次打开关联的卡片不会覆盖已有编辑。确认地址、填写或停用包含 `<REPLACE_ME>` 的请求头后，再点击 **发送**。
 
-**从 Curvo 回到会话。** 点击响应工具栏中的 **添加到会话** 分享完整正文，或在格式化 JSON 中右键选择单个节点。核对标题、内容和目标会话后，点击 **添加引用**。
+**从 Curvo 回到会话。** 只想分享第一篇文章？在格式化 JSON 中右键点击第一个对象（`$[0]`），选择 **添加到会话**。如果需要完整正文，使用响应工具栏中的同名操作。核对标题、内容和目标会话后，点击 **添加引用**。
 
 ![在 Curvo 中预览将要添加的引用](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.3.0/docs/screenshots/add-chat.png)
 
@@ -142,6 +147,6 @@ npm run build
 npm run check
 ```
 
-模块划分和本地检查步骤见 [开发指南](./DEVELOPMENT.md)。如需[反馈问题](https://github.com/MarchYuanx/dsh-curvo/issues)，请附上 DSH 版本、操作系统和最小复现示例，并提前移除凭证及业务数据。
+模块划分和本地检查步骤见 [开发指南](https://github.com/MarchYuanx/dsh-curvo/blob/v1.3.1/DEVELOPMENT.md)。如需[反馈问题](https://github.com/MarchYuanx/dsh-curvo/issues)，请附上 DSH 版本、操作系统和最小复现示例，并提前移除凭证及业务数据。
 
 由 [MarchYuanx](https://github.com/MarchYuanx) 开发，采用 [MIT 许可](./LICENSE)。

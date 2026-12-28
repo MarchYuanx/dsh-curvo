@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <rect width="640" height="300" rx="20" fill="#eff3f8"/>
+  <rect x="32" y="32" width="374" height="236" rx="15" fill="#fff" stroke="#cbd5e1"/>
+  <g transform="translate(43 38) scale(.8)" stroke="#101113" stroke-width="2.4">
+    <path d="M28 4V11L26.5 9.5a12 12 0 1 0 0 17l2.5-2.5a2.83 2.83 0 0 0-4-4l-2.5 2.5a6.36 6.36 0 1 1 0-9"/>
+  </g>
+  <g opacity=".52">
+  <rect x="83" y="41" width="97" height="23" rx="6" fill="#e9edf3"/>
+  <g stroke-width="6">
+    <path stroke="#14805a" d="M95 52h15M59 91h22"/>
+    <path stroke="#45536a" d="M122 52h43M224 52h39"/>
+    <path stroke="#b77217" d="M195 52h16"/>
+  </g>
+  <path d="M283 48v9m-4-4h8m85-3 5 5 5-5" stroke="#66758b" stroke-width="2"/>
+  <rect x="47" y="75" width="288" height="32" rx="8" stroke="#d5dce6"/>
+  <path d="M98 76v30" stroke="#d5dce6"/>
+  <path d="M113 91h135" stroke="#97a5b9" stroke-width="6"/>
+  <rect x="343" y="75" width="48" height="32" rx="8" fill="#2863d8"/>
+  <path d="M359 91h16m-6-6 6 6-6 6" stroke="#fff" stroke-width="2.4"/>
+  </g>
+  <path d="M33 122h372M75 133v120" stroke="#e1e6ee"/>
+  <rect x="83" y="181" width="275" height="30" rx="6" fill="#dfeaff"/>
+  <g stroke-width="6">
+    <path d="M54 144h7m-7 26h7m-7 26h7m-7 26h7m-7 25h7" stroke="#c6ceda"/>
+    <path d="M112 144h47m-27 26h28M132 222h45" stroke="#ad4751" opacity=".48"/>
+    <path d="M132 196h59" stroke="#ad4751"/>
+    <path d="M178 170h34m-15 52h42" stroke="#14805a" opacity=".48"/>
+    <path d="M209 196h83" stroke="#2863d8"/>
+  </g>
+  <path d="m91 141 5 5 5-5m11 17v80h10" stroke="#97a5b9" stroke-width="2"/>
+  <path d="M324 188h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-11l-5 4v-15a2 2 0 0 1 2-2Zm4 6h6m-3-3v6" stroke="#2863d8" stroke-width="1.8"/>
+  <path d="M359 196h37c34 0 17-56 51-56h14" stroke="#2863d8" stroke-width="2.5" stroke-dasharray="4 6"/>
+  <path d="m455 133 8 7-8 7" stroke="#2863d8" stroke-width="2.5"/>
+  <path d="M489 62h103q16 0 16 16v110q0 16-16 16h-78l-27 21v-21q-14-2-14-16V78q0-16 16-16Z" fill="#fff" stroke="#bdcbe0" stroke-width="1.5"/>
+  <!-- DeepSeek mark via Lobe Icons
+MIT License
+
+Copyright (c) 2023 LobeHub
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+  -->
+  <g id="whale" transform="translate(486 74)"><path fill="#4D6BFE" d="M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 011.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306 0 01.415-.287.302.302 0 01.2.288.306.306 0 01-.31.307.303.303 0 01-.304-.308zm3.11 1.596c-.2.081-.399.151-.59.16a1.245 1.245 0 01-.798-.254c-.274-.23-.47-.358-.552-.758a1.73 1.73 0 01.016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559 0 01-.254-.078c-.11-.054-.2-.19-.114-.358.028-.054.16-.186.192-.21.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z"/></g>
+  <path d="M519 86h57" stroke="#b2bdcc" stroke-width="5"/>
+  <rect x="486" y="109" width="109" height="49" rx="8" fill="#e5efff"/>
+  <path d="M495 119v29" stroke="#2863d8" stroke-width="3"/>
+  <g stroke-width="6">
+    <path d="M507 125h38" stroke="#ad4751"/>
+    <path d="M507 142h72" stroke="#2863d8"/>
+    <path d="M491 178h53" stroke="#98a6ba"/>
+  </g>
+  <circle cx="582" cy="179" r="12" fill="#101113"/>
+  <path d="M582 185v-12m-5 5 5-5 5 5" stroke="#fff" stroke-width="2"/>
+</svg>

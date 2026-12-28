@@ -30,7 +30,7 @@ In DeepSeek Harness, open **Plugins → Add plugin** and install the [npm packag
 dsh-plugin-curvo
 ```
 
-To pin this release, use `dsh-plugin-curvo@1.3.0`. Open **Curvo** in the sidebar after installation. Installing the package with `npm install` in a project alone won't register it with Harness.
+To pin this release, use `dsh-plugin-curvo@1.3.1`. Curvo requires DSH `^0.3.0-rc.5`. After installation, open **Curvo** in the sidebar. Running `npm install` in a project alone won't register it with Harness.
 
 ### From a local directory
 
@@ -49,9 +49,14 @@ The repository includes the built plugin. You don't need to install development 
 
 ## Agent Bridge
 
-**From chat to Curvo.** Ask the agent: “Prepare a Curvo GET draft for `https://jsonplaceholder.typicode.com/posts?userId=1`.” Choose **Open in Curvo** to edit the draft, or **Copy cURL**. Reopening a linked card keeps your edits. Check the destination, fill in or disable any `<REPLACE_ME>` headers, then choose **Send**.
+<p align="center">
+  <img src="https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.3.1/docs/agent-to-curvo.svg" width="48%" alt="Open an agent draft in Curvo">
+  <img src="https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.3.1/docs/preview.svg" width="48%" alt="Quote a selected JSON field in chat">
+</p>
 
-**From Curvo to chat.** Use **Add to chat** in the response toolbar for the full body, or right-click a node in Pretty JSON. Check the title, content and target conversation, then choose **Add quote**.
+**From chat to Curvo.** Ask the agent: “Prepare a Curvo GET draft for `https://jsonplaceholder.typicode.com/posts?userId=1`.” Choose **Open in Curvo** to edit the draft, or **Copy cURL**. Reopening a linked card keeps your edits. Check the destination, fill in or disable sensitive headers containing `<REPLACE_ME>`, then choose **Send**.
+
+**From Curvo to chat.** To share just the first post, right-click `$[0]` in Pretty JSON and choose **Add to chat**. For the entire body, use the same action in the response toolbar. Check the title, content and target conversation, then choose **Add quote**.
 
 ![Previewing a Curvo quote](https://raw.githubusercontent.com/MarchYuanx/dsh-curvo/v1.3.0/docs/screenshots/add-chat.png)
 
@@ -142,6 +147,6 @@ npm run build
 npm run check
 ```
 
-See the [development guide (Chinese)](./DEVELOPMENT.md) for the module layout and local checks. When [reporting an issue](https://github.com/MarchYuanx/dsh-curvo/issues), include your DSH version, operating system, and a minimal example with credentials and private data removed.
+See the [development guide (Chinese)](https://github.com/MarchYuanx/dsh-curvo/blob/v1.3.1/DEVELOPMENT.md) for the module layout and local checks. When [reporting an issue](https://github.com/MarchYuanx/dsh-curvo/issues), include your DSH version, operating system, and a minimal example with credentials and private data removed.
 
 Released under the [MIT License](./LICENSE) by [MarchYuanx](https://github.com/MarchYuanx).

@@ -1,1 +1,1 @@
-![Curvo: select a JSON field in a response and add it to a chat draft as a quote.](preview.svg)
+![Open an agent’s request draft in Curvo, then quote a selected JSON response field back in chat.](preview.svg)

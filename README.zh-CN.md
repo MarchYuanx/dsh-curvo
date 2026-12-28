@@ -30,7 +30,7 @@ Curvo 是一款在 **DeepSeek Harness** 侧栏里使用的轻量级 API 调试�
 dsh-plugin-curvo
 ```
 
-如需指定此版本，输入 `dsh-plugin-curvo@1.3.1`。Curvo 要求 DSH 版本符合 `^0.3.0-rc.5`。安装后从侧栏打开 **Curvo**。仅在项目目录中运行 `npm install` 不会将插件注册到 Harness。
+如需指定此版本，输入 `dsh-plugin-curvo@1.3.2`。Curvo 声明的 DSH 版本范围为 `>=0.3.0-rc.5 <1.0.0-0`，包含后续 0.x 预发布版，但并非每个版本都经过实测。安装后从侧栏打开 **Curvo**。仅在项目目录中运行 `npm install` 不会将插件注册到 Harness。
 
 ### 从本地目录安装
 

@@ -1,1 +1,1 @@
-![Curvo：从接口响应中选择 JSON 字段，作为引用添加到会话草稿。](preview.svg)
+![在 Curvo 中打开 Agent 准备的请求草稿，再将选中的 JSON 响应字段引用到当前会话。](preview.svg)

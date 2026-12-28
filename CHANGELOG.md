@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.2 · DSH 0.x compatibility
+
+- Allow DSH `>=0.3.0-rc.5 <1.0.0-0`, including `0.4.0-rc.1` and later 0.x releases. DSH 1.0 prereleases are excluded. No data migration is needed.
+- 将 DSH 版本范围调整为 `>=0.3.0-rc.5 <1.0.0-0`，允许 `0.4.0-rc.1` 及后续 0.x 版本，不包括 1.0 预发布版。无需迁移数据。
+
 ## 1.3.1 · Plugin preview
 
 - Updated the English and Chinese plugin descriptions and added a local illustration showing how to quote a JSON field in chat. Refreshed npm keywords and the Agent Bridge guide.

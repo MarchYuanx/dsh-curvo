@@ -30,7 +30,7 @@ In DeepSeek Harness, open **Plugins → Add plugin** and install the [npm packag
 dsh-plugin-curvo
 ```
 
-To pin this release, use `dsh-plugin-curvo@1.3.1`. Curvo requires DSH `^0.3.0-rc.5`. After installation, open **Curvo** in the sidebar. Running `npm install` in a project alone won't register it with Harness.
+To pin this release, use `dsh-plugin-curvo@1.3.2`. The declared DSH range is `>=0.3.0-rc.5 <1.0.0-0`. This includes later 0.x prereleases, not all of which have been tested. After installation, open **Curvo** in the sidebar. Running `npm install` in a project alone won't register it with Harness.
 
 ### From a local directory
 

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Curvo",
-    "description": "从侧栏打开 Curvo，粘贴 cURL，在多个标签页并发调试 HTTP 接口。搜索 JSON、复制字段值或 JSON Path，也可以让 Agent 准备请求草稿。右键选择 JSON 节点，点击「添加到会话」预览并引用。请求和消息均由你手动发送。默认在本机保存请求和响应，响应预览上限为 2 MiB。",
+    "description": "为 DeepSeek Harness 打造的轻量级 API 调试工具。支持 cURL 导入、多标签并发请求与 JSON 分析。让 Agent 准备请求草稿，或右键点击 JSON 字段，选择「添加到会话」。请求和消息均由你手动发送。默认在本机保存请求和响应，响应预览上限为 2 MiB。",
     "detail": "docs/DETAIL.zh.md"
   }
 }

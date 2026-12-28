@@ -1,6 +1,6 @@
 # Curvo privacy notes · 隐私说明
 
-[English](#english) · [简体中文](#简体中文) · `1.3.1`
+[English](#english) · [简体中文](#简体中文) · `1.3.2`
 
 ## English
 
